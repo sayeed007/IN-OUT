@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as DocumentPicker from '@react-native-documents/picker';
 import * as RNFS from 'react-native-fs';
 import { appDatabaseStore, createDefaultDatabase } from '../src/services/storage/database';
 import { DataManagementService } from '../src/services/storage/dataManagement';
@@ -87,6 +88,95 @@ describe('database storage service', () => {
     ]);
   });
 
+  it('reconciles account balances from starting balances and transactions', async () => {
+    await appDatabaseStore.replace({
+      accounts: [
+        { id: 'account-a', name: 'Cash', type: 'cash', initialBalance: 100, openingBalance: 100, currencyCode: 'BDT', isArchived: false, createdAt: 'now', updatedAt: 'now' },
+      ],
+      categories: [
+        { id: 'income-cat', name: 'Salary', type: 'income', parentId: null, color: '#000', icon: 'cash', isArchived: false, createdAt: 'now', updatedAt: 'now' },
+      ],
+      transactions: [],
+      budgets: [],
+      attachments: [],
+      recurringRules: [],
+      transactionTemplates: [],
+      version: '1.0.0',
+    });
+
+    await localBaseQuery({
+      url: '/transactions',
+      method: 'POST',
+      body: {
+        type: 'income',
+        amount: 50,
+        accountId: 'account-a',
+        accountIdTo: null,
+        categoryId: 'income-cat',
+        currencyCode: 'BDT',
+        date: '2026-05-05T00:00:00.000Z',
+        tags: [],
+        attachmentIds: [],
+      },
+    }, {} as any, {} as any);
+
+    let db = await appDatabaseStore.load();
+    expect(db.accounts[0]).toMatchObject({ initialBalance: 100, openingBalance: 150 });
+
+    await localBaseQuery({
+      url: '/accounts/account-a',
+      method: 'PATCH',
+      body: { openingBalance: 200 },
+    }, {} as any, {} as any);
+
+    db = await appDatabaseStore.load();
+    expect(db.accounts[0]).toMatchObject({ initialBalance: 200, openingBalance: 250 });
+
+    await localBaseQuery({
+      url: '/transactions/test-uuid',
+      method: 'DELETE',
+    }, {} as any, {} as any);
+
+    db = await appDatabaseStore.load();
+    expect(db.accounts[0]).toMatchObject({ initialBalance: 200, openingBalance: 200 });
+  });
+
+  it('blocks deleting accounts referenced by transactions', async () => {
+    await appDatabaseStore.replace({
+      accounts: [
+        { id: 'account-a', name: 'Cash', type: 'cash', initialBalance: 100, openingBalance: 100, currencyCode: 'BDT', isArchived: false, createdAt: 'now', updatedAt: 'now' },
+        { id: 'account-b', name: 'Bank', type: 'bank', initialBalance: 0, openingBalance: 0, currencyCode: 'BDT', isArchived: false, createdAt: 'now', updatedAt: 'now' },
+      ],
+      categories: [
+        { id: 'expense-cat', name: 'Food', type: 'expense', parentId: null, color: '#000', icon: 'food', isArchived: false, createdAt: 'now', updatedAt: 'now' },
+      ],
+      transactions: [
+        { id: 'txn-1', type: 'expense', amount: 10, accountId: 'account-a', accountIdTo: null, categoryId: 'expense-cat', currencyCode: 'BDT', date: '2026-05-05T00:00:00.000Z', tags: [], attachmentIds: [], createdAt: 'now', updatedAt: 'now' },
+      ],
+      budgets: [],
+      attachments: [],
+      recurringRules: [],
+      transactionTemplates: [],
+      version: '1.0.0',
+    });
+
+    const blocked = await localBaseQuery({
+      url: '/accounts/account-a',
+      method: 'DELETE',
+    }, {} as any, {} as any);
+
+    expect((blocked as any).error?.status).toBe(409);
+
+    const deleted = await localBaseQuery({
+      url: '/accounts/account-b',
+      method: 'DELETE',
+    }, {} as any, {} as any);
+
+    expect('data' in deleted && deleted.data).toEqual({ id: 'account-b' });
+    const db = await appDatabaseStore.load();
+    expect(db.accounts.map(account => account.id)).toEqual(['account-a']);
+  });
+
   it('backup and restore preserve extended database collections', async () => {
     (RNFS.exists as jest.Mock).mockResolvedValue(true);
 
@@ -124,5 +214,54 @@ describe('database storage service', () => {
     expect(restored.recurringRules).toEqual(database.recurringRules);
     expect(restored.transactionTemplates).toEqual(database.transactionTemplates);
     expect(restored.version).toBe('9.9.9');
+  });
+
+  it('validates CSV import, skips duplicates, and reconciles balances', async () => {
+    await appDatabaseStore.replace({
+      accounts: [
+        { id: 'account-a', name: 'Cash', type: 'cash', initialBalance: 100, openingBalance: 100, currencyCode: 'BDT', isArchived: false, createdAt: 'now', updatedAt: 'now' },
+        { id: 'account-b', name: 'Bank', type: 'bank', initialBalance: 50, openingBalance: 50, currencyCode: 'BDT', isArchived: false, createdAt: 'now', updatedAt: 'now' },
+      ],
+      categories: [
+        { id: 'income-cat', name: 'Salary', type: 'income', parentId: null, color: '#000', icon: 'cash', isArchived: false, createdAt: 'now', updatedAt: 'now' },
+      ],
+      transactions: [
+        { id: 'duplicate-id', type: 'income', amount: 0, accountId: 'account-a', accountIdTo: null, categoryId: 'income-cat', currencyCode: 'BDT', date: '2026-05-01T00:00:00.000Z', tags: [], attachmentIds: [], createdAt: 'now', updatedAt: 'now' },
+      ],
+      budgets: [],
+      attachments: [],
+      recurringRules: [],
+      transactionTemplates: [],
+      version: '1.0.0',
+    });
+
+    (DocumentPicker.pick as jest.Mock).mockResolvedValue([{ uri: 'import.csv' }]);
+    (RNFS.readFile as jest.Mock).mockResolvedValue([
+      'ID,Date,Type,Amount,Currency,Category,Account,AccountTo,Note,Tags',
+      'import-income,2026-05-05,income,100,BDT,income-cat,account-a,,Salary,work',
+      'duplicate-id,2026-05-05,income,50,BDT,income-cat,account-a,,Duplicate,',
+      'bad-account,2026-05-05,income,10,BDT,income-cat,missing-account,,Bad,',
+      'import-transfer,2026-05-05,transfer,20,BDT,,account-a,account-b,Move,',
+    ].join('\n'));
+
+    const result = await DataManagementService.importDataFromCSV();
+
+    expect(result).toMatchObject({ count: 2, skipped: 1 });
+    expect(result?.errors).toHaveLength(1);
+
+    const db = await appDatabaseStore.load();
+    expect(db.transactions.map(transaction => transaction.id).sort()).toEqual([
+      'duplicate-id',
+      'import-income',
+      'import-transfer',
+    ]);
+    expect(db.accounts.find(account => account.id === 'account-a')).toMatchObject({
+      initialBalance: 100,
+      openingBalance: 180,
+    });
+    expect(db.accounts.find(account => account.id === 'account-b')).toMatchObject({
+      initialBalance: 50,
+      openingBalance: 70,
+    });
   });
 });

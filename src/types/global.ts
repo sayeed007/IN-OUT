@@ -12,6 +12,7 @@ export interface BaseEntity {
 export interface Account extends BaseEntity {
   name: string;
   type: 'cash' | 'bank' | 'wallet' | 'card' | 'other';
+  initialBalance?: number;
   openingBalance: number;
   currencyCode: string;
   isArchived: boolean;

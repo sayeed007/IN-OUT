@@ -4,7 +4,7 @@ import type {
   FetchArgs,
   FetchBaseQueryError,
 } from '@reduxjs/toolkit/query';
-import { appDatabaseStore, type AppDatabase } from './database';
+import { appDatabaseStore, isAccountReferenced, type AppDatabase } from './database';
 
 // Custom base query that simulates REST API behavior with local storage
 export const localBaseQuery: BaseQueryFn<
@@ -13,8 +13,9 @@ export const localBaseQuery: BaseQueryFn<
   FetchBaseQueryError
 > = async (args): Promise<{ data: unknown } | { error: FetchBaseQueryError }> => {
   // Create timeout promise to simulate network behavior
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
   const timeoutPromise = new Promise((_, reject) => {
-    setTimeout(() => {
+    timeoutId = setTimeout(() => {
       reject(new Error('AbortError: Operation timed out'));
     }, 5000); // 5 second timeout
   });
@@ -158,41 +159,8 @@ export const localBaseQuery: BaseQueryFn<
             return { error: { status: 400, data: `Invalid resource: ${resource}` } as FetchBaseQueryError };
           }
 
-          // Special handling for transactions - update account balances
-          if (resource === 'transactions') {
-            const transaction = newItem as any;
-            const { type, amount, accountId, accountIdTo } = transaction;
-
-            if (type && amount && accountId) {
-              const accountsArray = db.accounts as any[];
-
-              // Update source account balance
-              const sourceAccountIndex = accountsArray.findIndex((acc: any) => acc.id === accountId);
-              if (sourceAccountIndex !== -1) {
-                const currentBalance = accountsArray[sourceAccountIndex].openingBalance || 0;
-
-                if (type === 'income') {
-                  // Income increases account balance
-                  accountsArray[sourceAccountIndex].openingBalance = currentBalance + amount;
-                } else if (type === 'expense') {
-                  // Expense decreases account balance
-                  accountsArray[sourceAccountIndex].openingBalance = currentBalance - amount;
-                } else if (type === 'transfer' && accountIdTo) {
-                  // Transfer decreases source account balance
-                  accountsArray[sourceAccountIndex].openingBalance = currentBalance - amount;
-
-                  // Transfer increases destination account balance
-                  const destAccountIndex = accountsArray.findIndex((acc: any) => acc.id === accountIdTo);
-                  if (destAccountIndex !== -1) {
-                    const destCurrentBalance = accountsArray[destAccountIndex].openingBalance || 0;
-                    accountsArray[destAccountIndex].openingBalance = destCurrentBalance + amount;
-                    accountsArray[destAccountIndex].updatedAt = now;
-                  }
-                }
-
-                accountsArray[sourceAccountIndex].updatedAt = now;
-              }
-            }
+          if (resource === 'accounts') {
+            (newItem as any).initialBalance = Number((newItem as any).openingBalance) || 0;
           }
 
           resourceArray.push(newItem);
@@ -216,76 +184,15 @@ export const localBaseQuery: BaseQueryFn<
             return { error: { status: 404, data: 'Not found' } as FetchBaseQueryError };
           }
 
-          // Special handling for transactions - reverse old transaction and apply new one
-          if (resource === 'transactions') {
-            const oldTransaction = resourceArray[index];
-            const accountsArray = db.accounts as any[];
-            const now = new Date().toISOString();
-
-            // Reverse the old transaction
-            if (oldTransaction.type && oldTransaction.amount && oldTransaction.accountId) {
-              const sourceAccountIndex = accountsArray.findIndex((acc: any) => acc.id === oldTransaction.accountId);
-              if (sourceAccountIndex !== -1) {
-                const currentBalance = accountsArray[sourceAccountIndex].openingBalance || 0;
-
-                if (oldTransaction.type === 'income') {
-                  // Reverse income: decrease account balance
-                  accountsArray[sourceAccountIndex].openingBalance = currentBalance - oldTransaction.amount;
-                } else if (oldTransaction.type === 'expense') {
-                  // Reverse expense: increase account balance
-                  accountsArray[sourceAccountIndex].openingBalance = currentBalance + oldTransaction.amount;
-                } else if (oldTransaction.type === 'transfer' && oldTransaction.accountIdTo) {
-                  // Reverse transfer: increase source, decrease destination
-                  accountsArray[sourceAccountIndex].openingBalance = currentBalance + oldTransaction.amount;
-
-                  const destAccountIndex = accountsArray.findIndex((acc: any) => acc.id === oldTransaction.accountIdTo);
-                  if (destAccountIndex !== -1) {
-                    const destCurrentBalance = accountsArray[destAccountIndex].openingBalance || 0;
-                    accountsArray[destAccountIndex].openingBalance = destCurrentBalance - oldTransaction.amount;
-                    accountsArray[destAccountIndex].updatedAt = now;
-                  }
-                }
-
-                accountsArray[sourceAccountIndex].updatedAt = now;
-              }
-            }
-
-            // Apply the new transaction
-            const newTransaction = { ...oldTransaction, ...body };
-            if (newTransaction.type && newTransaction.amount && newTransaction.accountId) {
-              const sourceAccountIndex = accountsArray.findIndex((acc: any) => acc.id === newTransaction.accountId);
-              if (sourceAccountIndex !== -1) {
-                const currentBalance = accountsArray[sourceAccountIndex].openingBalance || 0;
-
-                if (newTransaction.type === 'income') {
-                  // Income increases account balance
-                  accountsArray[sourceAccountIndex].openingBalance = currentBalance + newTransaction.amount;
-                } else if (newTransaction.type === 'expense') {
-                  // Expense decreases account balance
-                  accountsArray[sourceAccountIndex].openingBalance = currentBalance - newTransaction.amount;
-                } else if (newTransaction.type === 'transfer' && newTransaction.accountIdTo) {
-                  // Transfer decreases source account balance
-                  accountsArray[sourceAccountIndex].openingBalance = currentBalance - newTransaction.amount;
-
-                  // Transfer increases destination account balance
-                  const destAccountIndex = accountsArray.findIndex((acc: any) => acc.id === newTransaction.accountIdTo);
-                  if (destAccountIndex !== -1) {
-                    const destCurrentBalance = accountsArray[destAccountIndex].openingBalance || 0;
-                    accountsArray[destAccountIndex].openingBalance = destCurrentBalance + newTransaction.amount;
-                    accountsArray[destAccountIndex].updatedAt = now;
-                  }
-                }
-
-                accountsArray[sourceAccountIndex].updatedAt = now;
-              }
-            }
-          }
-
           const updatedItem = {
             ...resourceArray[index],
             ...body,
             updatedAt: new Date().toISOString()
           };
+
+          if (resource === 'accounts' && body && Object.prototype.hasOwnProperty.call(body as object, 'openingBalance')) {
+            (updatedItem as any).initialBalance = Number((body as any).openingBalance) || 0;
+          }
 
           resourceArray[index] = updatedItem;
           await appDatabaseStore.save(db);
@@ -307,38 +214,13 @@ export const localBaseQuery: BaseQueryFn<
             return { error: { status: 404, data: 'Not found' } as FetchBaseQueryError };
           }
 
-          // Special handling for transactions - reverse the transaction effect on balances
-          if (resource === 'transactions') {
-            const transaction = resourceArray[index];
-            const accountsArray = db.accounts as any[];
-            const now = new Date().toISOString();
-
-            if (transaction.type && transaction.amount && transaction.accountId) {
-              const sourceAccountIndex = accountsArray.findIndex((acc: any) => acc.id === transaction.accountId);
-              if (sourceAccountIndex !== -1) {
-                const currentBalance = accountsArray[sourceAccountIndex].openingBalance || 0;
-
-                if (transaction.type === 'income') {
-                  // Reverse income: decrease account balance
-                  accountsArray[sourceAccountIndex].openingBalance = currentBalance - transaction.amount;
-                } else if (transaction.type === 'expense') {
-                  // Reverse expense: increase account balance
-                  accountsArray[sourceAccountIndex].openingBalance = currentBalance + transaction.amount;
-                } else if (transaction.type === 'transfer' && transaction.accountIdTo) {
-                  // Reverse transfer: increase source, decrease destination
-                  accountsArray[sourceAccountIndex].openingBalance = currentBalance + transaction.amount;
-
-                  const destAccountIndex = accountsArray.findIndex((acc: any) => acc.id === transaction.accountIdTo);
-                  if (destAccountIndex !== -1) {
-                    const destCurrentBalance = accountsArray[destAccountIndex].openingBalance || 0;
-                    accountsArray[destAccountIndex].openingBalance = destCurrentBalance - transaction.amount;
-                    accountsArray[destAccountIndex].updatedAt = now;
-                  }
-                }
-
-                accountsArray[sourceAccountIndex].updatedAt = now;
-              }
-            }
+          if (resource === 'accounts' && id && isAccountReferenced(db, id)) {
+            return {
+              error: {
+                status: 409,
+                data: 'Account cannot be deleted because transactions reference it. Archive it instead.',
+              } as FetchBaseQueryError,
+            };
           }
 
           resourceArray.splice(index, 1);
@@ -377,5 +259,9 @@ export const localBaseQuery: BaseQueryFn<
         data: error instanceof Error ? error.message : 'Unknown error'
       } as FetchBaseQueryError
     };
+  } finally {
+    if (timeoutId) {
+      clearTimeout(timeoutId);
+    }
   }
 };

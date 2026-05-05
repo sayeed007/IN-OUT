@@ -116,6 +116,7 @@ jest.mock('@react-native-documents/picker', () => ({
   types: {
     csv: 'text/csv',
     json: 'application/json',
+    plainText: 'text/plain',
   },
 }));
 

@@ -47,7 +47,7 @@ debug signing validation still need to be kept green:
 - `npm ci` completed.
 - `npm run ts` passed.
 - `npm run lint` passed with only a Baseline data freshness warning.
-- `npx jest --runInBand` passed with 3 test suites and 5 tests.
+- `npx jest --runInBand` passed with 3 test suites and 9 tests.
 - `android\gradlew.bat :app:validateSigningDebug` passed.
 - `npm audit` reports 14 vulnerabilities: 1 low, 6 moderate, 6 high, 1 critical.
 
@@ -124,17 +124,14 @@ Several flows exist but need hardening. The issue board tracks known defects.
 The full tracked list is in `docs/PRODUCTION_ISSUE_BOARD.md`. The top blockers
 are:
 
-1. Account balance logic is unsafe for real money history.
-2. Account/category deletion needs relation guards before real history exists.
-3. CSV import does not fully validate or recalculate balances.
-4. Reports silently cap transaction data at 1000 rows.
-5. App lock/biometric security is not implemented.
-6. Financial data is stored in plaintext AsyncStorage.
-7. Google Drive backup uploads unencrypted financial JSON.
-8. iOS bundle ID, display name, permissions, and privacy metadata are not
+1. Reports silently cap transaction data at 1000 rows.
+2. App lock/biometric security is not implemented.
+3. Financial data is stored in plaintext AsyncStorage.
+4. Google Drive backup uploads unencrypted financial JSON.
+5. iOS bundle ID, display name, permissions, and privacy metadata are not
     release-ready.
-9. Test coverage is still minimal.
-10. Docs contain stale claims and a real-looking backup JSON file.
+6. Test coverage is still minimal outside the storage/data correctness layer.
+7. Docs contain stale claims and a real-looking backup JSON file.
 
 ## Local Development
 

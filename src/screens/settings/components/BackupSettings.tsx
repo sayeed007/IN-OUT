@@ -216,10 +216,16 @@ const BackupSettings: React.FC = () => {
         try {
           const result = await DataManagementService.importDataFromCSV();
           if (result && result.count > 0) {
+            const issueSummary = result.skipped || result.errors.length
+              ? `\n\n${result.skipped} duplicate rows skipped. ${result.errors.length} invalid rows ignored.`
+              : '';
+            const errorPreview = result.errors.length
+              ? `\n${result.errors.slice(0, 3).join('\n')}`
+              : '';
             setModal({
               type: 'alert',
               title: 'Import Successful',
-              message: `Successfully imported ${result.count} transactions.`,
+              message: `Successfully imported ${result.count} transactions.${issueSummary}${errorPreview}`,
               alertType: 'success',
             });
           } else if (result === null) {

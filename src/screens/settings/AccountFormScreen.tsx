@@ -63,7 +63,7 @@ export const AccountFormScreen: React.FC = () => {
     if (account && isEditing) {
       setName(account.name);
       setType(account.type);
-      setOpeningBalance(account.openingBalance.toString());
+      setOpeningBalance((account.initialBalance ?? account.openingBalance).toString());
       setCurrencyCode(account.currencyCode);
       setIsArchived(account.isArchived);
     }
@@ -278,6 +278,7 @@ export const AccountFormScreen: React.FC = () => {
       const accountData: Partial<Account> = {
         name: name.trim(),
         type,
+        initialBalance: balance,
         openingBalance: balance,
         currencyCode,
         isArchived,
@@ -389,9 +390,9 @@ export const AccountFormScreen: React.FC = () => {
             </View>
           </View>
 
-          {/* Opening Balance */}
+          {/* Starting Balance */}
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Opening Balance</Text>
+            <Text style={styles.sectionTitle}>Starting Balance</Text>
             <Card style={styles.inputCard}>
               <View style={styles.amountInputContainer}>
                 <Text style={styles.currencyCode}>{currencyCode}</Text>

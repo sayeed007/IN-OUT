@@ -14,7 +14,7 @@ import BottomSpacing from '../../components/ui/BottomSpacing';
 import EmptyState from '../../components/ui/EmptyState';
 import { GradientHeader } from '../../components/ui/GradientHeader';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
-import { useDeleteAccountMutation, useGetAccountsQuery } from '../../state/api';
+import { useDeleteAccountMutation, useGetAccountsQuery, useGetTransactionsQuery } from '../../state/api';
 import type { Account } from '../../types/global';
 import { showToast } from '../../utils/helpers/toast';
 import { AccountItem } from './components/AccountItem';
@@ -26,6 +26,7 @@ export const AccountManagerScreen: React.FC = () => {
   const [showArchived, setShowArchived] = useState(false);
 
   const { data: accounts = [], isLoading } = useGetAccountsQuery();
+  const { data: transactions = [] } = useGetTransactionsQuery({ limit: 100000 });
   const [deleteAccount] = useDeleteAccountMutation();
 
   const handleAddAccount = () => {
@@ -37,11 +38,21 @@ export const AccountManagerScreen: React.FC = () => {
   };
 
   const handleDeleteAccount = async (account: Account) => {
+    const referenced = transactions.some(transaction =>
+      transaction.accountId === account.id || transaction.accountIdTo === account.id
+    );
+
+    if (referenced) {
+      showToast.error(`Account "${account.name}" has transactions. Archive it instead of deleting.`);
+      return;
+    }
+
     try {
       await deleteAccount(account.id).unwrap();
       showToast.success(`Account "${account.name}" deleted successfully`);
-    } catch (error) {
-      showToast.error('Failed to delete account. Please try again.');
+    } catch (error: any) {
+      const message = error?.data || 'Failed to delete account. Please try again.';
+      showToast.error(message);
     }
   };
 

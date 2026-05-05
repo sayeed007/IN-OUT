@@ -44,6 +44,37 @@ const DEFAULT_INCOME_CATEGORIES: Omit<Category, 'id' | 'createdAt' | 'updatedAt'
 const toSeedId = (prefix: string, value: string, index: number): string =>
   `${prefix}-${value.toLowerCase().replace(/[^a-z0-9]+/g, '-') || index}`;
 
+const toNumber = (value: unknown): number => {
+  const numberValue = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(numberValue) ? numberValue : 0;
+};
+
+const calculateAccountDeltas = (transactions: Transaction[]): Record<string, number> => {
+  const deltas: Record<string, number> = {};
+
+  transactions.forEach(transaction => {
+    const amount = toNumber(transaction.amount);
+    if (!amount || !transaction.accountId) return;
+
+    if (transaction.type === 'income') {
+      deltas[transaction.accountId] = (deltas[transaction.accountId] || 0) + amount;
+      return;
+    }
+
+    if (transaction.type === 'expense') {
+      deltas[transaction.accountId] = (deltas[transaction.accountId] || 0) - amount;
+      return;
+    }
+
+    if (transaction.type === 'transfer' && transaction.accountIdTo) {
+      deltas[transaction.accountId] = (deltas[transaction.accountId] || 0) - amount;
+      deltas[transaction.accountIdTo] = (deltas[transaction.accountIdTo] || 0) + amount;
+    }
+  });
+
+  return deltas;
+};
+
 export const createDefaultDatabase = (
   userCurrency: string = 'BDT',
   timestamp: string = new Date().toISOString()
@@ -52,6 +83,7 @@ export const createDefaultDatabase = (
     id: toSeedId('account', accountType.value, index),
     name: accountType.label,
     type: accountType.value,
+    initialBalance: 0,
     openingBalance: 0,
     currencyCode: userCurrency,
     isArchived: false,
@@ -80,6 +112,35 @@ export const createDefaultDatabase = (
 export const cloneDatabase = (database: AppDatabase): AppDatabase =>
   JSON.parse(JSON.stringify(database));
 
+export const reconcileAccountBalances = (database: AppDatabase): AppDatabase => {
+  const deltas = calculateAccountDeltas(database.transactions);
+
+  return {
+    ...database,
+    accounts: database.accounts.map(account => {
+      const currentBalance = toNumber(account.openingBalance);
+      const transactionDelta = deltas[account.id] || 0;
+      const initialBalance = typeof account.initialBalance === 'number'
+        ? account.initialBalance
+        : currentBalance - transactionDelta;
+
+      return {
+        ...account,
+        initialBalance,
+        openingBalance: initialBalance + transactionDelta,
+      };
+    }),
+  };
+};
+
+export const isAccountReferenced = (
+  database: Pick<AppDatabase, 'transactions'>,
+  accountId: string
+): boolean =>
+  database.transactions.some(transaction =>
+    transaction.accountId === accountId || transaction.accountIdTo === accountId
+  );
+
 export const normalizeDatabase = (
   value: unknown,
   timestamp: string = new Date().toISOString()
@@ -97,7 +158,7 @@ export const normalizeDatabase = (
     throw new Error('Invalid database data structure');
   }
 
-  return {
+  const normalized = {
     ...data,
     accounts: data.accounts,
     categories: data.categories,
@@ -112,6 +173,8 @@ export const normalizeDatabase = (
     createdAt: typeof data.createdAt === 'string' ? data.createdAt : timestamp,
     updatedAt: typeof data.updatedAt === 'string' ? data.updatedAt : timestamp,
   };
+
+  return reconcileAccountBalances(normalized);
 };
 
 class AppDatabaseStore {
@@ -148,7 +211,7 @@ class AppDatabaseStore {
   }
 
   async save(database: AppDatabase): Promise<void> {
-    const normalized = normalizeDatabase(database);
+    const normalized = reconcileAccountBalances(normalizeDatabase(database));
     this.cache = cloneDatabase(normalized);
     await AsyncStorage.setItem(STORAGE_KEYS.APP_DB, JSON.stringify(normalized));
   }

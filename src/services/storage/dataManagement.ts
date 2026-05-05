@@ -20,6 +20,12 @@ type AppData = AppDatabase & {
   } & BackupMetadata;
 };
 
+interface CsvImportParseResult {
+  transactions: Transaction[];
+  errors: string[];
+  skipped: number;
+}
+
 export class DataManagementService {
   /**
    * Check if there's any data to export
@@ -141,7 +147,7 @@ export class DataManagementService {
   /**
    * Import transactions from CSV file
    */
-  static async importDataFromCSV(): Promise<{ count: number } | null> {
+  static async importDataFromCSV(): Promise<{ count: number; skipped: number; errors: string[] } | null> {
     try {
       const result = await DocumentPicker.pick({
         type: [DocumentPicker.types.csv, DocumentPicker.types.plainText],
@@ -151,14 +157,16 @@ export class DataManagementService {
       const file = result[0];
       const csvContent = await RNFS.readFile(file.uri, 'utf8');
 
-      // Parse CSV and convert to transactions
-      const transactions = this.parseTransactionsFromCSV(csvContent);
+      const db = await appDatabaseStore.load();
+      const { transactions, errors, skipped } = this.parseTransactionsFromCSV(csvContent, db);
 
       if (transactions.length === 0) {
+        if (errors.length > 0) {
+          throw new Error(`CSV import failed: ${errors.slice(0, 3).join('; ')}`);
+        }
         return null;
       }
 
-      const db = await appDatabaseStore.load();
       const existingTransactions = db.transactions || [];
       const updatedTransactions = [...existingTransactions, ...transactions];
 
@@ -166,7 +174,7 @@ export class DataManagementService {
       db.updatedAt = new Date().toISOString();
       await appDatabaseStore.save(db);
 
-      return { count: transactions.length };
+      return { count: transactions.length, skipped, errors };
     } catch (error) {
       console.error('Import failed:', error);
       // Check if error message indicates user cancellation
@@ -420,31 +428,99 @@ export class DataManagementService {
     return csvRows.join('\n');
   }
 
-  private static parseTransactionsFromCSV(csvContent: string): Transaction[] {
+  private static parseTransactionsFromCSV(csvContent: string, db: AppDatabase): CsvImportParseResult {
     const lines = csvContent.split('\n');
-    // const headers = lines[0].split(',');
     const transactions: Transaction[] = [];
+    const errors: string[] = [];
+    let skipped = 0;
 
-    // Simple CSV parser - in production, you'd want a more robust parser
+    const existingIds = new Set((db.transactions || []).map(transaction => transaction.id));
+    const importedIds = new Set<string>();
+    const accountIds = new Set((db.accounts || []).map(account => account.id));
+    const categoryById = new Map((db.categories || []).map(category => [category.id, category]));
+
     for (let i = 1; i < lines.length; i++) {
       const line = lines[i].trim();
       if (!line) continue;
 
       try {
         const values = this.parseCSVLine(line);
-        if (values.length < 4) continue;
+        if (values.length < 8) {
+          errors.push(`Line ${i + 1}: expected at least 8 columns`);
+          continue;
+        }
+
+        const [rawId, rawDate, rawType, rawAmount, rawCurrency, rawCategoryId, rawAccountId, rawAccountIdTo, rawNote, rawTags] =
+          values.map(value => value.trim());
+        const type = rawType as TransactionType;
+        if (!['income', 'expense', 'transfer'].includes(type)) {
+          errors.push(`Line ${i + 1}: invalid transaction type`);
+          continue;
+        }
+
+        const amount = Number(rawAmount);
+        if (!Number.isFinite(amount) || amount <= 0) {
+          errors.push(`Line ${i + 1}: amount must be greater than zero`);
+          continue;
+        }
+
+        const parsedDate = rawDate ? new Date(rawDate) : new Date();
+        if (Number.isNaN(parsedDate.getTime())) {
+          errors.push(`Line ${i + 1}: invalid date`);
+          continue;
+        }
+
+        if (!rawAccountId || !accountIds.has(rawAccountId)) {
+          errors.push(`Line ${i + 1}: account does not exist`);
+          continue;
+        }
+
+        const account = db.accounts.find(item => item.id === rawAccountId);
+        let categoryId: string | null = rawCategoryId || null;
+        let accountIdTo: string | null = rawAccountIdTo || null;
+
+        if (type === 'transfer') {
+          categoryId = null;
+          if (!accountIdTo || !accountIds.has(accountIdTo)) {
+            errors.push(`Line ${i + 1}: transfer destination account does not exist`);
+            continue;
+          }
+          if (accountIdTo === rawAccountId) {
+            errors.push(`Line ${i + 1}: transfer source and destination must be different`);
+            continue;
+          }
+        } else {
+          accountIdTo = null;
+          if (!categoryId || !categoryById.has(categoryId)) {
+            errors.push(`Line ${i + 1}: category does not exist`);
+            continue;
+          }
+
+          const category = categoryById.get(categoryId);
+          if (category?.type !== type) {
+            errors.push(`Line ${i + 1}: category type does not match transaction type`);
+            continue;
+          }
+        }
+
+        const id = rawId || `imported_${Date.now()}_${i}`;
+        if (existingIds.has(id) || importedIds.has(id)) {
+          skipped += 1;
+          continue;
+        }
+        importedIds.add(id);
 
         const transaction: Transaction = {
-          id: values[0] || `imported_${Date.now()}_${i}`,
-          date: values[1] || new Date().toISOString(),
-          type: (values[2] as TransactionType) || 'expense',
-          amount: parseFloat(values[3]) || 0,
-          currencyCode: values[4] || 'USD',
-          categoryId: values[5] || null,
-          accountId: values[6] || '',
-          accountIdTo: values[7] || null,
-          note: values[8] || undefined,
-          tags: values[9] ? values[9].split(',').map(tag => tag.trim()).filter(Boolean) : [],
+          id,
+          date: parsedDate.toISOString(),
+          type,
+          amount,
+          currencyCode: rawCurrency || account?.currencyCode || 'BDT',
+          categoryId,
+          accountId: rawAccountId,
+          accountIdTo,
+          note: rawNote || undefined,
+          tags: rawTags ? rawTags.split(',').map(tag => tag.trim()).filter(Boolean) : [],
           attachmentIds: [],
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
@@ -453,10 +529,11 @@ export class DataManagementService {
         transactions.push(transaction);
       } catch (error) {
         console.warn(`Error parsing CSV line ${i}:`, error);
+        errors.push(`Line ${i + 1}: unable to parse row`);
       }
     }
 
-    return transactions;
+    return { transactions, errors, skipped };
   }
 
   private static parseCSVLine(line: string): string[] {
