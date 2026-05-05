@@ -1,3 +1,4 @@
+import { logger } from '../../utils/logger';
 // src/components/modals/AccountCreationModal.tsx
 import React, { useState } from 'react';
 import {
@@ -77,7 +78,7 @@ export const AccountCreationModal: React.FC<AccountCreationModalProps> = ({
       onClose();
       showToast.success('Account created successfully!');
     } catch (error) {
-      console.error('Failed to create account:', error);
+      logger.error('Failed to create account:', error);
       showToast.error('Failed to create account. Please try again.');
     } finally {
       setIsCreating(false);

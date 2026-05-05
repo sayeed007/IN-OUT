@@ -1,3 +1,4 @@
+import { logger } from '../../../utils/logger';
 import dayjs from 'dayjs';
 import React, { useState } from 'react';
 import {
@@ -174,7 +175,7 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
                 throw new Error('Failed to create export file');
             }
 
-            console.log('CSV file created at:', filePath);
+            logger.log('CSV file created at:', filePath);
 
             // Step 2: Ask if user wants to share the file
             setModal({
@@ -190,7 +191,7 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
             });
 
         } catch (error) {
-            console.error('CSV Export Error:', error);
+            logger.error('CSV Export Error:', error);
             setModal({
                 type: 'alert',
                 title: 'Export Failed',
@@ -225,7 +226,7 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
             });
 
         } catch (shareError: any) {
-            console.log('Sharing result:', shareError);
+            logger.log('Sharing result:', shareError);
 
             // Check if user cancelled the share
             const errorMessage = shareError?.message?.toLowerCase() || '';
@@ -559,7 +560,7 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
                 throw new Error('Failed to create HTML report file');
             }
 
-            console.log('HTML file created at:', filePath);
+            logger.log('HTML file created at:', filePath);
 
             // Step 2: Ask if user wants to share the file
             setModal({
@@ -575,7 +576,7 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
             });
 
         } catch (error) {
-            console.error('PDF Export Error:', error);
+            logger.error('PDF Export Error:', error);
             setModal({
                 type: 'alert',
                 title: 'Export Failed',

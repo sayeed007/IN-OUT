@@ -1,3 +1,4 @@
+import { logger } from '../../utils/logger';
 import * as RNFS from 'react-native-fs';
 import Share from 'react-native-share';
 import * as DocumentPicker from '@react-native-documents/picker';
@@ -45,7 +46,7 @@ export class DataManagementService {
         data.budgets.length > 0
       );
     } catch (error) {
-      console.error('Error checking data existence:', error);
+      logger.error('Error checking data existence:', error);
       return false;
     }
   }
@@ -84,7 +85,7 @@ export class DataManagementService {
         throw new Error('Failed to create export file');
       }
 
-      console.log('File created at:', filePath);
+      logger.log('File created at:', filePath);
 
       // Return the file details - export is complete
       return {
@@ -93,7 +94,7 @@ export class DataManagementService {
       };
 
     } catch (error) {
-      console.error('Export failed:', error);
+      logger.error('Export failed:', error);
       throw error;
     }
   }
@@ -113,7 +114,7 @@ export class DataManagementService {
       await Share.open(shareOptions);
       return { shared: true, cancelled: false };
     } catch (shareError: any) {
-      console.log('Sharing result:', shareError);
+      logger.log('Sharing result:', shareError);
 
       // Check if user cancelled the share
       const errorMessage = shareError?.message?.toLowerCase() || '';
@@ -140,7 +141,7 @@ export class DataManagementService {
 
         return { shared: true, cancelled: false };
       } catch (fallbackError) {
-        console.error('Fallback sharing also failed:', fallbackError);
+        logger.error('Fallback sharing also failed:', fallbackError);
         throw new Error('Unable to share the file. The file was exported successfully to your device.');
       }
     }
@@ -178,7 +179,7 @@ export class DataManagementService {
 
       return { count: transactions.length, skipped, errors };
     } catch (error) {
-      console.error('Import failed:', error);
+      logger.error('Import failed:', error);
       // Check if error message indicates user cancellation
       if (error && typeof error === 'object' && 'message' in error) {
         const errorMessage = (error as any).message?.toLowerCase();
@@ -221,7 +222,7 @@ export class DataManagementService {
         throw new Error('Failed to create backup file');
       }
 
-      console.log('Backup file created at:', filePath);
+      logger.log('Backup file created at:', filePath);
 
       // Return the file details - backup is complete
       return {
@@ -230,7 +231,7 @@ export class DataManagementService {
       };
 
     } catch (error) {
-      console.error('Backup failed:', error);
+      logger.error('Backup failed:', error);
       throw error;
     }
   }
@@ -250,7 +251,7 @@ export class DataManagementService {
       await Share.open(shareOptions);
       return { shared: true, cancelled: false };
     } catch (shareError: any) {
-      console.log('Backup sharing result:', shareError);
+      logger.log('Backup sharing result:', shareError);
 
       // Check if user cancelled the share
       const errorMessage = shareError?.message?.toLowerCase() || '';
@@ -291,7 +292,7 @@ export class DataManagementService {
       await this.performRestore(backupData);
       return true;
     } catch (error) {
-      console.error('Restore failed:', error);
+      logger.error('Restore failed:', error);
       // Check if error message indicates user cancellation
       if (error && typeof error === 'object' && 'message' in error) {
         const errorMessage = (error as any).message?.toLowerCase();
@@ -339,7 +340,7 @@ export class DataManagementService {
         },
       };
     } catch (error) {
-      console.error('Error getting app data:', error);
+      logger.error('Error getting app data:', error);
       throw error;
     }
   }
@@ -527,7 +528,7 @@ export class DataManagementService {
 
         transactions.push(transaction);
       } catch (error) {
-        console.warn(`Error parsing CSV line ${i}:`, error);
+        logger.warn(`Error parsing CSV line ${i}:`, error);
         errors.push(`Line ${i + 1}: unable to parse row`);
       }
     }
@@ -592,7 +593,7 @@ export class DataManagementService {
         updatedAt: new Date().toISOString(),
       });
     } catch (error) {
-      console.error('Restore operation failed:', error);
+      logger.error('Restore operation failed:', error);
       throw error;
     }
   }

@@ -1,3 +1,4 @@
+import { logger } from '../../utils/logger';
 // src/components/modals/CategoryCreationModal.tsx
 import React, { useState } from 'react';
 import {
@@ -82,7 +83,7 @@ export const CategoryCreationModal: React.FC<CategoryCreationModalProps> = ({
       onClose();
       showToast.success('Category created successfully!');
     } catch (error) {
-      console.error('Failed to create category:', error);
+      logger.error('Failed to create category:', error);
       showToast.error('Failed to create category. Please try again.');
     } finally {
       setIsCreating(false);

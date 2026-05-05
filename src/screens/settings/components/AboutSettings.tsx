@@ -3,12 +3,11 @@ import React from 'react';
 import { StyleSheet, Text } from 'react-native';
 import Card from '../../../components/ui/Card';
 import { Spacing } from '../../../theme';
+import { APP_INFO } from '../../../utils/env';
 import SettingItem from './SettingItem';
 import { showToast } from '../../../utils/helpers/toast';
 
 const AboutSettings: React.FC = () => {
-  const appVersion = '1.0.0';
-
   const handleTermsPress = () => {
     // In a real app, you'd open the actual terms URL
     // Linking.openURL('https://yourapp.com/terms');
@@ -34,7 +33,7 @@ const AboutSettings: React.FC = () => {
 
       <SettingItem
         title="App Version"
-        subtitle={appVersion}
+        subtitle={APP_INFO.VERSION}
         showArrow={false}
       />
 

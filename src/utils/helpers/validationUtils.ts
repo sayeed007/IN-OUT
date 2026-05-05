@@ -14,6 +14,24 @@ export interface ValidationRule {
   message: string;
 }
 
+export const parseStrictNumber = (value: any): number | null => {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? value : null;
+  }
+
+  if (typeof value !== 'string') {
+    return null;
+  }
+
+  const normalized = value.trim();
+  if (!/^-?(?:\d+(?:\.\d+)?|\.\d+)$/.test(normalized)) {
+    return null;
+  }
+
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? parsed : null;
+};
+
 /**
  * Validate required field
  */
@@ -30,9 +48,9 @@ export const validateRequired = (value: any): ValidationResult => {
  */
 export const validateNumber = (value: any, min?: number, max?: number): ValidationResult => {
   const errors: string[] = [];
-  const num = parseFloat(value);
+  const num = parseStrictNumber(value);
   
-  if (isNaN(num)) {
+  if (num === null) {
     errors.push('Must be a valid number');
   } else {
     if (min !== undefined && num < min) {

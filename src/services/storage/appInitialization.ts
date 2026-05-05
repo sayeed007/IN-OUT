@@ -1,3 +1,4 @@
+import { logger } from '../../utils/logger';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   appDatabaseStore,
@@ -42,17 +43,17 @@ class AppInitializationService {
       const existingDb = await this.getDatabase();
 
       if (existingDb) {
-        console.info('Database already exists, skipping initialization');
+        logger.info('Database already exists, skipping initialization');
         return existingDb;
       }
 
       const defaultDb = createDefaultDatabase(userCurrency);
       await appDatabaseStore.save(defaultDb);
-      console.info('Database initialized successfully');
+      logger.info('Database initialized successfully');
 
       return defaultDb;
     } catch (error) {
-      console.error('Error initializing database:', error);
+      logger.error('Error initializing database:', error);
       throw new Error('Failed to initialize app database');
     }
   }
@@ -64,7 +65,7 @@ class AppInitializationService {
     try {
       return await appDatabaseStore.getExisting();
     } catch (error) {
-      console.error('Error getting database:', error);
+      logger.error('Error getting database:', error);
       return null;
     }
   }
@@ -76,7 +77,7 @@ class AppInitializationService {
     try {
       await appDatabaseStore.merge(updates);
     } catch (error) {
-      console.error('Error updating database:', error);
+      logger.error('Error updating database:', error);
       throw error;
     }
   }
@@ -89,7 +90,7 @@ class AppInitializationService {
       const value = await AsyncStorage.getItem(STORAGE_KEYS.ONBOARDING_COMPLETE);
       return value === 'true';
     } catch (error) {
-      console.error('Error checking onboarding status:', error);
+      logger.error('Error checking onboarding status:', error);
       return false;
     }
   }
@@ -101,7 +102,7 @@ class AppInitializationService {
     try {
       await AsyncStorage.setItem(STORAGE_KEYS.ONBOARDING_COMPLETE, 'true');
     } catch (error) {
-      console.error('Error completing onboarding:', error);
+      logger.error('Error completing onboarding:', error);
       throw error;
     }
   }
@@ -166,7 +167,7 @@ class AppInitializationService {
 
       return completedDb;
     } catch (error) {
-      console.error('Error completing initial setup:', error);
+      logger.error('Error completing initial setup:', error);
       throw error;
     }
   }
@@ -179,7 +180,7 @@ class AppInitializationService {
       const settings = await AsyncStorage.getItem(STORAGE_KEYS.APP_SETTINGS);
       return settings ? JSON.parse(settings) : {};
     } catch (error) {
-      console.error('Error getting app settings:', error);
+      logger.error('Error getting app settings:', error);
       return {};
     }
   }
@@ -193,7 +194,7 @@ class AppInitializationService {
       const updatedSettings = { ...currentSettings, ...settings };
       await AsyncStorage.setItem(STORAGE_KEYS.APP_SETTINGS, JSON.stringify(updatedSettings));
     } catch (error) {
-      console.error('Error updating app settings:', error);
+      logger.error('Error updating app settings:', error);
       throw error;
     }
   }
@@ -216,9 +217,9 @@ class AppInitializationService {
       ];
       await AsyncStorage.multiRemove(keys);
       appDatabaseStore.clearCache();
-      console.info('App data reset successfully');
+      logger.info('App data reset successfully');
     } catch (error) {
-      console.error('Error resetting app data:', error);
+      logger.error('Error resetting app data:', error);
       throw error;
     }
   }
@@ -257,7 +258,7 @@ class AppInitializationService {
         databaseSize: `${sizeInKB} KB`,
       };
     } catch (error) {
-      console.error('Error getting database stats:', error);
+      logger.error('Error getting database stats:', error);
       throw error;
     }
   }
@@ -271,7 +272,7 @@ class AppInitializationService {
       if (!db) return;
 
       if (db.version !== targetVersion) {
-        console.info(`Migrating database from ${db.version} to ${targetVersion}`);
+        logger.info(`Migrating database from ${db.version} to ${targetVersion}`);
 
         // Add migration logic here for future versions
         const migratedDb: AppDatabase = {
@@ -281,10 +282,10 @@ class AppInitializationService {
         };
 
         await appDatabaseStore.save(migratedDb);
-        console.info('Database migration completed');
+        logger.info('Database migration completed');
       }
     } catch (error) {
-      console.error('Error migrating database:', error);
+      logger.error('Error migrating database:', error);
       throw error;
     }
   }
@@ -312,7 +313,7 @@ class AppInitializationService {
 
       return backupString;
     } catch (error) {
-      console.error('Error creating backup:', error);
+      logger.error('Error creating backup:', error);
       throw error;
     }
   }
@@ -327,9 +328,9 @@ class AppInitializationService {
         ...(backupData as Record<string, unknown>),
         updatedAt: new Date().toISOString(),
       });
-      console.info('Database restored from backup successfully');
+      logger.info('Database restored from backup successfully');
     } catch (error) {
-      console.error('Error restoring from backup:', error);
+      logger.error('Error restoring from backup:', error);
       throw error;
     }
   }
@@ -342,13 +343,13 @@ const appInit = AppInitializationService.getInstance();
  */
 export const initializeApp = async (): Promise<void> => {
   try {
-    console.info('Initializing app...');
+    logger.info('Initializing app...');
 
     // Check if onboarding is complete
     const isOnboardingComplete = await appInit.isOnboardingComplete();
 
     if (!isOnboardingComplete) {
-      console.info('First time app launch - will show onboarding');
+      logger.info('First time app launch - will show onboarding');
       // Don't initialize database yet - wait for onboarding
       return;
     }
@@ -359,7 +360,7 @@ export const initializeApp = async (): Promise<void> => {
     // Get database to ensure it's initialized
     let db = await appInit.getDatabase();
     if (!db) {
-      console.info('Database not found, initializing with defaults...');
+      logger.info('Database not found, initializing with defaults...');
       db = await appInit.initializeDatabase();
     }
 
@@ -367,15 +368,15 @@ export const initializeApp = async (): Promise<void> => {
     try {
       const { ScheduledBackupService } = require('./scheduledBackup');
       await ScheduledBackupService.initialize();
-      console.info('Scheduled backup service initialized');
+      logger.info('Scheduled backup service initialized');
     } catch (backupError) {
-      console.error('Failed to initialize scheduled backup:', backupError);
+      logger.error('Failed to initialize scheduled backup:', backupError);
       // Don't throw - app should still be usable without scheduled backups
     }
 
-    console.info('App initialization complete');
+    logger.info('App initialization complete');
   } catch (error) {
-    console.error('App initialization failed:', error);
+    logger.error('App initialization failed:', error);
     // Don't throw - app should still be usable
   }
 };

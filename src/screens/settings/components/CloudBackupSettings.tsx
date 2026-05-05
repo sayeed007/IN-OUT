@@ -1,3 +1,4 @@
+import { logger } from '../../../utils/logger';
 // src/screens/settings/components/CloudBackupSettings.tsx
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
@@ -228,7 +229,7 @@ const CloudBackupSettings: React.FC = () => {
         }
       }
     } catch (error) {
-      console.error('Error loading cloud backup settings:', error);
+      logger.error('Error loading cloud backup settings:', error);
     }
   };
 
@@ -245,7 +246,7 @@ const CloudBackupSettings: React.FC = () => {
         setBackupFiles(files);
       }
     } catch (error) {
-      console.error('Error loading backup files:', error);
+      logger.error('Error loading backup files:', error);
     }
   };
 
@@ -288,7 +289,7 @@ const CloudBackupSettings: React.FC = () => {
         });
       }
     } catch (error: any) {
-      console.error('Google sign-in error:', error);
+      logger.error('Google sign-in error:', error);
       setModal({
         type: 'alert',
         title: 'Sign In Error',

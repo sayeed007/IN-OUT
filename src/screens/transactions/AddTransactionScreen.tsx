@@ -1,3 +1,4 @@
+import { logger } from '../../utils/logger';
 // src/screens/transactions/AddTransactionScreen.tsx
 import { useFocusEffect } from '@react-navigation/native';
 import React, { useCallback, useMemo, useState } from 'react';
@@ -33,7 +34,7 @@ import {
 } from '../../state/api';
 import type { Transaction, TransactionType } from '../../types/global';
 import { showToast } from '../../utils/helpers/toast';
-import { validateTransaction } from '../../utils/helpers/validationUtils';
+import { parseStrictNumber, validateTransaction } from '../../utils/helpers/validationUtils';
 
 type Props = TabScreenProps<'Add'>;
 
@@ -232,8 +233,8 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
       setIsSubmitting(true);
 
       // Convert amount to number
-      const amount = parseFloat(data.amount);
-      if (isNaN(amount) || amount <= 0) {
+      const amount = parseStrictNumber(data.amount);
+      if (amount === null || amount <= 0) {
         showToast.error('Please enter a valid amount');
         return;
       }
@@ -291,7 +292,7 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
       });
 
     } catch (error) {
-      console.error('Failed to add transaction:', error);
+      logger.error('Failed to add transaction:', error);
       showToast.error('Failed to add transaction. Please try again.');
     } finally {
       setIsSubmitting(false);

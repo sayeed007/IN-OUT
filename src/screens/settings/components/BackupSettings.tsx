@@ -1,3 +1,4 @@
+import { logger } from '../../../utils/logger';
 // src/screens/settings/components/BackupSettings.tsx
 import React, { useState } from 'react';
 import { Text, StyleSheet, View } from 'react-native';
@@ -147,7 +148,7 @@ const BackupSettings: React.FC = () => {
         }
       }
     } catch (error) {
-      console.error(
+      logger.error(
         `${action === 'restore' ? 'Restore' : 'Backup'} failed:`,
         error,
       );
@@ -191,7 +192,7 @@ const BackupSettings: React.FC = () => {
             });
           }
         } catch (error) {
-          console.error('Legacy restore failed:', error);
+          logger.error('Legacy restore failed:', error);
           setModal({
             type: 'alert',
             title: 'Restore Failed',
@@ -258,7 +259,7 @@ const BackupSettings: React.FC = () => {
             });
           }
         } catch (error) {
-          console.error('Export failed:', error);
+          logger.error('Export failed:', error);
           setModal({
             type: 'alert',
             title: 'Export Failed',
@@ -310,7 +311,7 @@ const BackupSettings: React.FC = () => {
             });
           }
         } catch (error) {
-          console.error('Import failed:', error);
+          logger.error('Import failed:', error);
           setModal({
             type: 'alert',
             title: 'Import Failed',

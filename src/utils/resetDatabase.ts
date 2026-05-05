@@ -1,33 +1,37 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { STORAGE_KEYS } from './env';
 import { appDatabaseStore } from '../services/storage/database';
+import { IS_DEV } from './env';
+import { logger } from './logger';
 
 export const resetDatabase = async (): Promise<void> => {
   try {
-    console.log('Clearing AsyncStorage database...');
+    logger.info('Clearing app database...');
     await appDatabaseStore.reset();
-    console.log('Database reset successfully with fresh seed data.');
+    logger.info('Database reset successfully with fresh seed data.');
   } catch (error) {
-    console.error('Failed to reset database:', error);
+    logger.error('Failed to reset database:', error);
+    throw error;
   }
 };
 
 export const debugDatabase = async (): Promise<void> => {
+  if (!IS_DEV) {
+    return;
+  }
+
   try {
-    const dbJson = await AsyncStorage.getItem(STORAGE_KEYS.APP_DB);
-    const data = dbJson ? JSON.parse(dbJson) : null;
-    console.log('=== DATABASE DEBUG ===');
+    const data = await appDatabaseStore.getExisting();
+    logger.debug('=== DATABASE DEBUG ===');
     if (data) {
-      console.log('Accounts:', data.accounts?.length || 0);
-      console.log('Categories:', data.categories?.length || 0);
-      console.log('Category icons:', data.categories?.map((c: any) => ({ name: c.name, icon: c.icon })) || []);
-      console.log('Transactions:', data.transactions?.length || 0);
+      logger.debug('Accounts:', data.accounts?.length || 0);
+      logger.debug('Categories:', data.categories?.length || 0);
+      logger.debug('Category icons:', data.categories?.map(category => ({ name: category.name, icon: category.icon })) || []);
+      logger.debug('Transactions:', data.transactions?.length || 0);
     } else {
-      console.log('No database found in storage');
+      logger.debug('No database found in storage');
     }
-    console.log('====================');
+    logger.debug('====================');
   } catch (error) {
-    console.error('Failed to debug database:', error);
+    logger.error('Failed to debug database:', error);
   }
 };
 

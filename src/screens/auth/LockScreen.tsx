@@ -1,3 +1,4 @@
+import { logger } from '../../utils/logger';
 import React, { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -43,7 +44,7 @@ const LockScreen: React.FC<LockScreenProps> = ({ onUnlocked }) => {
       setPin('');
       onUnlocked?.();
     } catch (unlockError) {
-      console.error('Unable to unlock app:', unlockError);
+      logger.error('Unable to unlock app:', unlockError);
       setError('Unable to unlock right now');
     } finally {
       setIsSubmitting(false);

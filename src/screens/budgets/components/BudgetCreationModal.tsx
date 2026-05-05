@@ -1,3 +1,4 @@
+import { logger } from '../../../utils/logger';
 // src/screens/budgets/components/BudgetCreationModal.tsx
 import React, { useEffect, useState } from 'react';
 import {
@@ -132,7 +133,7 @@ const BudgetCreationModal: React.FC<BudgetCreationModalProps> = ({
       resetForm();
       onClose();
     } catch (error) {
-      console.error(`Failed to ${isEditMode ? 'update' : 'create'} budget:`, error);
+      logger.error(`Failed to ${isEditMode ? 'update' : 'create'} budget:`, error);
       showToast.error(`Failed to ${isEditMode ? 'update' : 'create'} budget. Please try again.`);
     } finally {
       setIsCreating(false);

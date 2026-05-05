@@ -1,3 +1,4 @@
+import { logger } from '../../../utils/logger';
 // src/screens/settings/components/DangerZoneSettings.tsx
 import React, { useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
@@ -70,7 +71,7 @@ const DangerZoneSettings: React.FC = () => {
         alertType: 'success',
       });
     } catch (error) {
-      console.error('Reset failed:', error);
+      logger.error('Reset failed:', error);
       setModal({
         type: 'alert',
         title: 'Reset Failed',

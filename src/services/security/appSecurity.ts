@@ -1,3 +1,4 @@
+import { logger } from '../../utils/logger';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Keychain from 'react-native-keychain';
 import { STORAGE_KEYS } from '../../utils/env';
@@ -78,7 +79,7 @@ const getOrCreateSecret = async (
     await writeKeychainSecret(keychainService, secret);
     return secret;
   } catch (error) {
-    console.warn('Falling back to AsyncStorage for generated secret:', error);
+    logger.warn('Falling back to AsyncStorage for generated secret:', error);
     const fallbackSecret = await AsyncStorage.getItem(legacyStorageKey);
     if (fallbackSecret) {
       return fallbackSecret;
@@ -147,7 +148,7 @@ export class AppSecurityService {
     try {
       return await readKeychainSecret(BACKUP_PASSPHRASE_SERVICE);
     } catch (error) {
-      console.warn('Unable to read backup passphrase:', error);
+      logger.warn('Unable to read backup passphrase:', error);
       return null;
     }
   }

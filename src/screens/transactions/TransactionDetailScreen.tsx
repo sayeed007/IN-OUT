@@ -1,3 +1,4 @@
+import { logger } from '../../utils/logger';
 // src/screens/transactions/TransactionDetailScreen.tsx
 import React, { useState } from 'react';
 import {
@@ -124,7 +125,7 @@ const TransactionDetailScreen: React.FC<Props> = ({ navigation, route }) => {
         title: 'Transaction Details',
       });
     } catch (shareError) {
-      console.error('Failed to share transaction:', shareError);
+      logger.error('Failed to share transaction:', shareError);
     }
   };
 

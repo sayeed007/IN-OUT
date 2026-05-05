@@ -1,3 +1,4 @@
+import { logger } from '../../utils/logger';
 // src/screens/transactions/TransactionListScreen.tsx
 import { useNavigation, useRoute } from '@react-navigation/native';
 import dayjs from 'dayjs';
@@ -294,7 +295,7 @@ export const TransactionListScreen: React.FC = () => {
   }
 
   if (error) {
-    console.error('Transaction loading error:', error);
+    logger.error('Transaction loading error:', error);
 
     // Determine error type and message
     const errorData = error as any;

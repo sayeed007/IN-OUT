@@ -82,8 +82,13 @@ const CategoryManagerScreen: React.FC<Props> = ({ navigation }) => {
       setIsDeletingCategory(true);
       await deleteCategory(pendingDeleteCategory.id).unwrap();
       showToast.success(`Category "${pendingDeleteCategory.name}" deleted successfully`);
-    } catch (error) {
-      showToast.error('Failed to delete category');
+    } catch (error: any) {
+      const status = error?.status;
+      showToast.error(
+        status === 409
+          ? 'This category is used by transactions. Archive it instead.'
+          : 'Failed to delete category'
+      );
     } finally {
       setIsDeletingCategory(false);
       setPendingDeleteCategory(null);

@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { useTheme } from '../../app/providers/ThemeProvider';
+import { APP_INFO } from '../../utils/env';
 import AppIcon from './AppIcon';
 
 interface SplashScreenProps {
@@ -169,17 +170,17 @@ const SplashScreen: React.FC<SplashScreenProps> = ({
 
               {/* App Name and Tagline */}
               <Animated.View style={[{ opacity: textOpacity }, styles.textContainer]}>
-                <Text style={styles.appName}>IN-OUT</Text>
+                <Text style={styles.appName}>{APP_INFO.NAME}</Text>
                 <Text style={styles.tagline}>
-                  Offline Money Management
+                  {APP_INFO.TAGLINE}
                 </Text>
               </Animated.View>
             </View>
 
             {/* Version Info */}
             <Animated.View style={[styles.versionContainer, { opacity: textOpacity }]}>
-              <Text style={styles.version}>Version 1.0.0</Text>
-              <Text style={styles.copyright}>© 2026 IN-OUT</Text>
+              <Text style={styles.version}>Version {APP_INFO.VERSION}</Text>
+              <Text style={styles.copyright}>{APP_INFO.COPYRIGHT}</Text>
             </Animated.View>
           </LinearGradient>
         </Animated.View>

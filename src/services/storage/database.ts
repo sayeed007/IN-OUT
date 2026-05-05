@@ -1,3 +1,4 @@
+import { logger } from '../../utils/logger';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Account, Budget, Category, Transaction } from '../../types/global';
 import { ACCOUNT_TYPES } from '../../constants/accountTypes';
@@ -146,6 +147,12 @@ export const isAccountReferenced = (
     transaction.accountId === accountId || transaction.accountIdTo === accountId
   );
 
+export const isCategoryReferenced = (
+  database: Pick<AppDatabase, 'transactions'>,
+  categoryId: string
+): boolean =>
+  database.transactions.some(transaction => transaction.categoryId === categoryId);
+
 export const normalizeDatabase = (
   value: unknown,
   timestamp: string = new Date().toISOString()
@@ -212,7 +219,7 @@ class AppDatabaseStore {
         return existing;
       }
     } catch (error) {
-      console.error('Failed to load stored database:', error);
+      logger.error('Failed to load stored database:', error);
     }
 
     const database = createDefaultDatabase(userCurrency);

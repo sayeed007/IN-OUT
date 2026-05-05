@@ -1,3 +1,4 @@
+import { logger } from '../../utils/logger';
 // src/services/storage/scheduledBackup.ts
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, AppStateStatus } from 'react-native';
@@ -40,7 +41,7 @@ export class ScheduledBackupService {
         autoBackupEnabled: false,
       };
     } catch (error) {
-      console.error('Error getting scheduled backup settings:', error);
+      logger.error('Error getting scheduled backup settings:', error);
       return {
         enabled: false,
         frequency: 'weekly',
@@ -60,7 +61,7 @@ export class ScheduledBackupService {
         JSON.stringify(settings)
       );
     } catch (error) {
-      console.error('Error saving scheduled backup settings:', error);
+      logger.error('Error saving scheduled backup settings:', error);
       throw error;
     }
   }
@@ -73,14 +74,14 @@ export class ScheduledBackupService {
       const settings = await this.getSettings();
 
       if (!settings.enabled || !settings.autoBackupEnabled) {
-        console.log('[ScheduledBackup] Not enabled, skipping initialization');
+        logger.log('[ScheduledBackup] Not enabled, skipping initialization');
         return;
       }
 
       // Check for due backups when app becomes active
       this.appStateListener = AppState.addEventListener('change', async (nextAppState: AppStateStatus) => {
         if (nextAppState === 'active') {
-          console.log('[ScheduledBackup] App became active, checking for due backups');
+          logger.log('[ScheduledBackup] App became active, checking for due backups');
           const isDue = await this.isBackupDue();
           if (isDue) {
             await this.performScheduledBackup();
@@ -104,9 +105,9 @@ export class ScheduledBackupService {
         await this.performScheduledBackup();
       }
 
-      console.log('[ScheduledBackup] Initialized successfully');
+      logger.log('[ScheduledBackup] Initialized successfully');
     } catch (error) {
-      console.error('[ScheduledBackup] Failed to initialize:', error);
+      logger.error('[ScheduledBackup] Failed to initialize:', error);
     }
   }
 
@@ -188,7 +189,7 @@ export class ScheduledBackupService {
           return false;
       }
     } catch (error) {
-      console.error('Error checking if backup is due:', error);
+      logger.error('Error checking if backup is due:', error);
       return false;
     }
   }
@@ -208,7 +209,7 @@ export class ScheduledBackupService {
       if (!force) {
         const isDue = await this.isBackupDue();
         if (!isDue) {
-          console.log('[ScheduledBackup] Backup not due yet');
+          logger.log('[ScheduledBackup] Backup not due yet');
           return { success: true };
         }
       }
@@ -226,15 +227,15 @@ export class ScheduledBackupService {
           const result = await GoogleDriveBackupService.uploadBackup(backupPassphrase);
           if (result.success) {
             backupSuccess = true;
-            console.log('[ScheduledBackup] Google Drive backup successful');
+            logger.log('[ScheduledBackup] Google Drive backup successful');
           } else {
             errors.push(`Google Drive: ${result.error}`);
-            console.error('[ScheduledBackup] Google Drive backup failed:', result.error);
+            logger.error('[ScheduledBackup] Google Drive backup failed:', result.error);
           }
         }
       } else {
         errors.push('Google Drive: Not signed in');
-        console.error('[ScheduledBackup] Google Drive: User not signed in');
+        logger.error('[ScheduledBackup] Google Drive: User not signed in');
       }
 
       // Update settings with last backup date if backup succeeded
@@ -250,8 +251,8 @@ export class ScheduledBackupService {
           lastErrorDate: undefined,
         });
 
-        console.log('[ScheduledBackup] Backup completed successfully');
-        console.log('[ScheduledBackup] Next backup scheduled for:', nextBackup.toLocaleString());
+        logger.log('[ScheduledBackup] Backup completed successfully');
+        logger.log('[ScheduledBackup] Next backup scheduled for:', nextBackup.toLocaleString());
 
         // Show success notification
         showToast.success(
@@ -285,7 +286,7 @@ export class ScheduledBackupService {
         };
       }
     } catch (error: any) {
-      console.error('[ScheduledBackup] Error:', error);
+      logger.error('[ScheduledBackup] Error:', error);
       const errorMessage = error.message || 'Scheduled backup failed';
 
       // Try to store the error
@@ -297,7 +298,7 @@ export class ScheduledBackupService {
           lastErrorDate: new Date().toISOString(),
         });
       } catch (saveError) {
-        console.error('[ScheduledBackup] Failed to save error:', saveError);
+        logger.error('[ScheduledBackup] Failed to save error:', saveError);
       }
 
       // Show error notification to user
@@ -355,7 +356,7 @@ export class ScheduledBackupService {
 
       return { success: true };
     } catch (error: any) {
-      console.error('Error enabling scheduled backup:', error);
+      logger.error('Error enabling scheduled backup:', error);
       return {
         success: false,
         error: error.message || 'Failed to enable scheduled backup',
@@ -378,7 +379,7 @@ export class ScheduledBackupService {
       // Cleanup listeners
       this.cleanup();
     } catch (error) {
-      console.error('Error disabling scheduled backup:', error);
+      logger.error('Error disabling scheduled backup:', error);
       throw error;
     }
   }
@@ -402,7 +403,7 @@ export class ScheduledBackupService {
         await this.initialize();
       }
     } catch (error) {
-      console.error('Error updating backup frequency:', error);
+      logger.error('Error updating backup frequency:', error);
       throw error;
     }
   }
@@ -419,7 +420,7 @@ export class ScheduledBackupService {
       }
       return null;
     } catch (error) {
-      console.error('Error getting next backup date:', error);
+      logger.error('Error getting next backup date:', error);
       return null;
     }
   }
@@ -454,7 +455,7 @@ export class ScheduledBackupService {
 
       return result;
     } catch (error: any) {
-      console.error('Error triggering manual backup:', error);
+      logger.error('Error triggering manual backup:', error);
       return {
         success: false,
         error: error.message || 'Failed to trigger manual backup',

@@ -1,3 +1,4 @@
+import { logger } from '../../utils/logger';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React, { useEffect, useRef, useState } from 'react';
 import { AppState, AppStateStatus, StatusBar } from 'react-native';
@@ -52,7 +53,7 @@ const AppNavigator: React.FC = () => {
                 }
             })
             .catch(error => {
-                console.error('Failed to read app lock configuration:', error);
+                logger.error('Failed to read app lock configuration:', error);
                 if (isMounted) {
                     setHasLockPin(false);
                 }
@@ -123,7 +124,7 @@ const AppNavigator: React.FC = () => {
             const onboardingComplete = await appInit.isOnboardingComplete();
             setIsOnboarded(onboardingComplete);
         } catch (error) {
-            console.error('Failed to check onboarding status:', error);
+            logger.error('Failed to check onboarding status:', error);
             setIsOnboarded(false);
         } finally {
             setIsLoading(false);

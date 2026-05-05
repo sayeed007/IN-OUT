@@ -1,10 +1,16 @@
+import { logger } from '../../utils/logger';
 import { v4 as uuidv4 } from 'uuid';
 import type {
   BaseQueryFn,
   FetchArgs,
   FetchBaseQueryError,
 } from '@reduxjs/toolkit/query';
-import { appDatabaseStore, isAccountReferenced, type AppDatabase } from './database';
+import {
+  appDatabaseStore,
+  isAccountReferenced,
+  isCategoryReferenced,
+  type AppDatabase,
+} from './database';
 
 // Custom base query that simulates REST API behavior with local storage
 export const localBaseQuery: BaseQueryFn<
@@ -43,7 +49,7 @@ export const localBaseQuery: BaseQueryFn<
       };
       const params = parseQueryParams(search || '');
 
-      console.log(`LocalBaseQuery: ${method.toUpperCase()} ${pathname}`, body ? { body } : '');
+      logger.log(`LocalBaseQuery: ${method.toUpperCase()} ${pathname}`, body ? { body } : '');
 
       // Load database
       const db = await appDatabaseStore.load();
@@ -223,6 +229,15 @@ export const localBaseQuery: BaseQueryFn<
             };
           }
 
+          if (resource === 'categories' && id && isCategoryReferenced(db, id)) {
+            return {
+              error: {
+                status: 409,
+                data: 'Category cannot be deleted because transactions reference it. Archive it instead.',
+              } as FetchBaseQueryError,
+            };
+          }
+
           resourceArray.splice(index, 1);
           await appDatabaseStore.save(db);
           result = { id };
@@ -233,7 +248,7 @@ export const localBaseQuery: BaseQueryFn<
           return { error: { status: 405, data: 'Method not allowed' } as FetchBaseQueryError };
       }
 
-      console.log(`LocalBaseQuery result:`, result);
+      logger.log(`LocalBaseQuery result:`, result);
       return { data: result };
     })();
 
@@ -241,7 +256,7 @@ export const localBaseQuery: BaseQueryFn<
     const result = await Promise.race([operationPromise, timeoutPromise]);
     return result as { data: unknown } | { error: FetchBaseQueryError };
   } catch (error) {
-    console.error('LocalBaseQuery error:', error);
+    logger.error('LocalBaseQuery error:', error);
 
     // Handle timeout errors specifically
     if (error instanceof Error && error.message.includes('AbortError')) {

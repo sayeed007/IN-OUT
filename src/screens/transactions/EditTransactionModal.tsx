@@ -1,3 +1,4 @@
+import { logger } from '../../utils/logger';
 // src/screens/transactions/EditTransactionModal.tsx
 import { useFocusEffect } from '@react-navigation/native';
 import React, { useCallback, useMemo, useState } from 'react';
@@ -33,7 +34,7 @@ import {
 import type { Transaction, TransactionType } from '../../types/global';
 import type { ModalStackScreenProps } from '../../types/navigation';
 import { showToast } from '../../utils/helpers/toast';
-import { validateTransaction } from '../../utils/helpers/validationUtils';
+import { parseStrictNumber, validateTransaction } from '../../utils/helpers/validationUtils';
 import { SpacerVertical } from '../../components/ui/Spacer';
 
 type Props = ModalStackScreenProps<'EditTransaction'>;
@@ -187,8 +188,8 @@ export const EditTransactionModal: React.FC<Props> = ({ navigation, route }) => 
       setIsSubmitting(true);
 
       // Convert amount to number
-      const amount = parseFloat(data.amount);
-      if (isNaN(amount) || amount <= 0) {
+      const amount = parseStrictNumber(data.amount);
+      if (amount === null || amount <= 0) {
         showToast.error('Please enter a valid amount');
         return;
       }
@@ -238,7 +239,7 @@ export const EditTransactionModal: React.FC<Props> = ({ navigation, route }) => 
       navigation.goBack();
 
     } catch (error) {
-      console.error('Failed to update transaction:', error);
+      logger.error('Failed to update transaction:', error);
       showToast.error('Failed to update transaction. Please try again.');
     } finally {
       setIsSubmitting(false);

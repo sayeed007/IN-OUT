@@ -1,3 +1,4 @@
+import { logger } from '../../../utils/logger';
 // src/screens/settings/components/PreferencesSettings.tsx
 import React, { useState } from 'react';
 import { Text, StyleSheet, Switch, Appearance, View } from 'react-native';
@@ -88,7 +89,7 @@ const PreferencesSettings: React.FC = () => {
         resetPinModal();
       }
     } catch (error) {
-      console.error('Unable to update app lock:', error);
+      logger.error('Unable to update app lock:', error);
       setPinError('Unable to update app lock right now');
     }
   };

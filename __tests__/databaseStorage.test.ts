@@ -57,6 +57,16 @@ describe('database storage service', () => {
     expect((resetAccounts.data as any[]).map(account => account.id).sort()).toEqual(defaultAccountIds);
   });
 
+  it('propagates reset failures to the settings UI', async () => {
+    const resetSpy = jest
+      .spyOn(appDatabaseStore, 'reset')
+      .mockRejectedValueOnce(new Error('storage unavailable'));
+
+    await expect(resetDatabase()).rejects.toThrow('storage unavailable');
+
+    resetSpy.mockRestore();
+  });
+
   it('completes onboarding from final choices without preserving partial seeded data', async () => {
     const appInit = AppInitializationService.getInstance();
 
@@ -266,6 +276,42 @@ describe('database storage service', () => {
     expect('data' in deleted && deleted.data).toEqual({ id: 'account-b' });
     const db = await appDatabaseStore.load();
     expect(db.accounts.map(account => account.id)).toEqual(['account-a']);
+  });
+
+  it('blocks deleting categories referenced by transactions', async () => {
+    await appDatabaseStore.replace({
+      accounts: [
+        { id: 'account-a', name: 'Cash', type: 'cash', initialBalance: 100, openingBalance: 100, currencyCode: 'BDT', isArchived: false, createdAt: 'now', updatedAt: 'now' },
+      ],
+      categories: [
+        { id: 'expense-cat', name: 'Food', type: 'expense', parentId: null, color: '#000', icon: 'food', isArchived: false, createdAt: 'now', updatedAt: 'now' },
+        { id: 'unused-cat', name: 'Other', type: 'expense', parentId: null, color: '#000', icon: 'ellipsis-horizontal', isArchived: false, createdAt: 'now', updatedAt: 'now' },
+      ],
+      transactions: [
+        { id: 'txn-1', type: 'expense', amount: 10, accountId: 'account-a', accountIdTo: null, categoryId: 'expense-cat', currencyCode: 'BDT', date: '2026-05-05T00:00:00.000Z', tags: [], attachmentIds: [], createdAt: 'now', updatedAt: 'now' },
+      ],
+      budgets: [],
+      attachments: [],
+      recurringRules: [],
+      transactionTemplates: [],
+      version: '1.0.0',
+    });
+
+    const blocked = await localBaseQuery({
+      url: '/categories/expense-cat',
+      method: 'DELETE',
+    }, {} as any, {} as any);
+
+    expect((blocked as any).error?.status).toBe(409);
+
+    const deleted = await localBaseQuery({
+      url: '/categories/unused-cat',
+      method: 'DELETE',
+    }, {} as any, {} as any);
+
+    expect('data' in deleted && deleted.data).toEqual({ id: 'unused-cat' });
+    const db = await appDatabaseStore.load();
+    expect(db.categories.map(category => category.id)).toEqual(['expense-cat']);
   });
 
   it('backup and restore preserve extended database collections', async () => {

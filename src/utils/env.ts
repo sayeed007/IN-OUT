@@ -36,6 +36,13 @@ export const GOOGLE_SIGN_IN_CONFIG = {
   SCOPES: ['https://www.googleapis.com/auth/drive.file'],
 };
 
+export const APP_INFO = {
+  NAME: 'IN-OUT',
+  TAGLINE: 'Offline Money Management',
+  VERSION: '0.0.1',
+  COPYRIGHT: '© 2026 IN-OUT',
+} as const;
+
 // Storage Keys
 export const STORAGE_KEYS = {
   APP_DB: 'appDb',

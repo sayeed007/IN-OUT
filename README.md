@@ -47,7 +47,7 @@ debug signing validation still need to be kept green:
 - `npm ci` completed.
 - `npm run ts` passed.
 - `npm run lint` passed with only a Baseline data freshness warning.
-- `npx jest --runInBand` passed with 5 test suites and 18 tests.
+- `npx jest --runInBand` passed with 6 test suites and 22 tests.
 - `android\gradlew.bat :app:validateSigningDebug` passed.
 - `android\gradlew.bat :app:compileDebugKotlin` passed.
 - `npm audit` passed with 0 vulnerabilities.
@@ -115,11 +115,10 @@ Several flows exist but need hardening. The issue board tracks known defects.
 The full tracked list is in `docs/PRODUCTION_ISSUE_BOARD.md`. The remaining
 near-term production work is:
 
-1. Accessibility labels, focus order, dynamic text, and contrast review.
-2. Landscape/tablet visual QA and intentional orientation support.
-3. Store assets, privacy policy, screenshots, and listing content.
-4. Real Android/iOS device QA for export/share and Google Drive backup/restore.
-5. Final release signing, privacy answers, and store submission checks.
+1. TalkBack and VoiceOver accessibility QA on real devices.
+2. Real Android/iOS device QA for export/share and Google Drive backup/restore.
+3. Final store screenshots, privacy policy, and listing content approval.
+4. Release signing, OAuth clients, privacy answers, and store submission checks.
 
 ## Local Development
 

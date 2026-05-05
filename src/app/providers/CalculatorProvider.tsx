@@ -1,3 +1,4 @@
+import { logger } from '../../utils/logger';
 // src/app/providers/CalculatorProvider.tsx
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -71,7 +72,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
         setHistory(parsedHistory);
       }
     } catch (error) {
-      console.error('Failed to load calculator history:', error);
+      logger.error('Failed to load calculator history:', error);
     }
   };
 
@@ -79,7 +80,7 @@ export const CalculatorProvider: React.FC<{ children: ReactNode }> = ({ children
     try {
       await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(newHistory));
     } catch (error) {
-      console.error('Failed to save calculator history:', error);
+      logger.error('Failed to save calculator history:', error);
     }
   };
 

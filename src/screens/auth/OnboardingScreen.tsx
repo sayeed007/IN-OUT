@@ -1,3 +1,4 @@
+import { logger } from '../../utils/logger';
 // src/screens/auth/OnboardingScreen.tsx
 import React, { useState } from 'react';
 import {
@@ -82,7 +83,7 @@ const OnboardingScreen: React.FC<Props> = ({ navigation }) => {
       navigation.replace('Main', { screen: 'Dashboard' });
 
     } catch (error) {
-      console.error('Onboarding completion failed:', error);
+      logger.error('Onboarding completion failed:', error);
       showToast.error('Failed to complete setup. Please try again.');
     } finally {
       setIsLoading(false);

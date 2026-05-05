@@ -1,3 +1,4 @@
+import { logger } from '../../utils/logger';
 // src/services/storage/googleDriveBackup.ts
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import * as RNFS from 'react-native-fs';
@@ -33,7 +34,7 @@ export class GoogleDriveBackupService {
       const currentUser = GoogleSignin.getCurrentUser();
       return currentUser !== null;
     } catch (error) {
-      console.error('Error checking Google sign-in status:', error);
+      logger.error('Error checking Google sign-in status:', error);
       return false;
     }
   }
@@ -61,7 +62,7 @@ export class GoogleDriveBackupService {
       }
 
       const userInfo = await GoogleSignin.signIn();
-      console.log('Sign-in response:', JSON.stringify(userInfo, null, 2));
+      logger.log('Sign-in response:', JSON.stringify(userInfo, null, 2));
 
       // Handle different response structures
       // New version: { type: 'success', data: { user: {...}, idToken: '...', ... } }
@@ -78,27 +79,27 @@ export class GoogleDriveBackupService {
 
         // Validate we have required user information
         if (!userData || !userData.user || !userData.user.email) {
-          console.error('Invalid user data structure:', userInfo);
+          logger.error('Invalid user data structure:', userInfo);
           return {
             success: false,
             error: 'Failed to retrieve user information. Please try again.',
           };
         }
 
-        console.log('Successfully signed in:', userData.user.email);
+        logger.log('Successfully signed in:', userData.user.email);
         return { success: true, user: userData };
       }
 
       // Unexpected response type
-      console.error('Unexpected sign-in response:', userInfo);
+      logger.error('Unexpected sign-in response:', userInfo);
       return {
         success: false,
         error: 'Unexpected sign-in response. Please try again.',
       };
     } catch (error: any) {
-      console.error('Google sign-in error:', error);
-      console.error('Error code:', error.code);
-      console.error('Error message:', error.message);
+      logger.error('Google sign-in error:', error);
+      logger.error('Error code:', error.code);
+      logger.error('Error message:', error.message);
 
       // Provide more specific error messages
       let errorMessage = error.message || 'Sign-in failed';
@@ -131,7 +132,7 @@ export class GoogleDriveBackupService {
     try {
       await GoogleSignin.signOut();
     } catch (error) {
-      console.error('Google sign-out error:', error);
+      logger.error('Google sign-out error:', error);
     }
   }
 
@@ -144,7 +145,7 @@ export class GoogleDriveBackupService {
       // getCurrentUser() returns User | null directly (synchronous)
       return userInfo;
     } catch (error) {
-      console.error('Error getting current user:', error);
+      logger.error('Error getting current user:', error);
       return null;
     }
   }
@@ -157,7 +158,7 @@ export class GoogleDriveBackupService {
       const tokens = await GoogleSignin.getTokens();
       return tokens.accessToken;
     } catch (error) {
-      console.error('Error getting access token:', error);
+      logger.error('Error getting access token:', error);
       throw new Error('Failed to get access token. Please sign in again.');
     }
   }
@@ -255,7 +256,7 @@ export class GoogleDriveBackupService {
       try {
         await RNFS.unlink(backupResult.filePath);
       } catch (cleanupError) {
-        console.warn('Failed to cleanup local backup file:', cleanupError);
+        logger.warn('Failed to cleanup local backup file:', cleanupError);
       }
 
       return {
@@ -264,7 +265,7 @@ export class GoogleDriveBackupService {
         fileName: result.name,
       };
     } catch (error: any) {
-      console.error('Google Drive upload error:', error);
+      logger.error('Google Drive upload error:', error);
 
       // Provide user-friendly error messages
       let userMessage = 'Failed to upload backup to Google Drive';
@@ -347,7 +348,7 @@ export class GoogleDriveBackupService {
         files: result.files || [],
       };
     } catch (error: any) {
-      console.error('Google Drive list error:', error);
+      logger.error('Google Drive list error:', error);
 
       let userMessage = 'Failed to list backups from Google Drive';
 
@@ -424,7 +425,7 @@ export class GoogleDriveBackupService {
 
       return { success: true };
     } catch (error: any) {
-      console.error('Google Drive restore error:', error);
+      logger.error('Google Drive restore error:', error);
 
       let userMessage = 'Failed to restore backup from Google Drive';
 
@@ -499,7 +500,7 @@ export class GoogleDriveBackupService {
 
       return { success: true };
     } catch (error: any) {
-      console.error('Google Drive delete error:', error);
+      logger.error('Google Drive delete error:', error);
 
       let userMessage = 'Failed to delete backup from Google Drive';
 
