@@ -22,7 +22,12 @@ Do not assume every file here reflects the current code.
 | `APP_ICON_CONFIG.md` | needs verification | Icon/splash commands and paths may be stale. Verify scripts and native asset paths before using. |
 | `BRANDING_COMPLETE.md` | stale | Mentions old `FinanceApp` branding and generated files that may not match the current app. |
 | `how_to_kill_running_port.md` | utility note | Still useful as a local dev note, not project architecture. |
-| `financial_backup_2025-12-02.json` | sensitive/remove | Real-looking financial backup data. Do not publish or use as documentation. Confirm with the owner, then remove from repo and add backup/export ignore patterns. |
+
+## Removed Sensitive Files
+
+| File | Status | Notes |
+| --- | --- | --- |
+| `financial_backup_2025-12-02.json` | removed | Real-looking backup data was removed from the worktree on 2026-05-05. Generated backup/export patterns are now ignored. Existing git history should still be treated as sensitive until it is rewritten or the repo remains private. |
 
 ## Fresh Chat Prompt
 

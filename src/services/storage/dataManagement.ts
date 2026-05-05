@@ -4,6 +4,7 @@ import * as DocumentPicker from '@react-native-documents/picker';
 import { Platform } from 'react-native';
 import type { Account, Category, Transaction, Budget, TransactionType } from '../../types/global';
 import { appDatabaseStore, DATABASE_VERSION, type AppDatabase } from './database';
+import { parseBackupFromImport, serializeBackupForExport } from './databaseEncryption';
 
 interface BackupMetadata {
   exportDate: string;
@@ -203,7 +204,7 @@ export class DataManagementService {
         },
       };
 
-      const backupJson = JSON.stringify(backupData, null, 2);
+      const backupJson = await serializeBackupForExport(backupData);
       const backupDate = new Date().toISOString().split('T')[0];
       const fileName = `financial_backup_${backupDate}.json`;
 
@@ -281,7 +282,7 @@ export class DataManagementService {
 
       const file = result[0];
       const backupContent = await RNFS.readFile(file.uri, 'utf8');
-      const backupData: AppData = JSON.parse(backupContent);
+      const backupData = await this.parseBackupContent(backupContent);
 
       // Validate backup data structure
       if (!this.validateBackupData(backupData)) {
@@ -571,6 +572,16 @@ export class DataManagementService {
       Array.isArray(data.categories) &&
       Array.isArray(data.transactions)
     );
+  }
+
+  static async parseBackupContent(backupContent: string): Promise<AppData> {
+    const backupData = await parseBackupFromImport(backupContent);
+
+    if (!this.validateBackupData(backupData)) {
+      throw new Error('Invalid backup data structure');
+    }
+
+    return backupData;
   }
 
   static async restoreBackupData(backupData: unknown): Promise<AppDatabase> {

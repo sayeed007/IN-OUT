@@ -2,8 +2,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as DocumentPicker from '@react-native-documents/picker';
 import * as RNFS from 'react-native-fs';
 import { appDatabaseStore, createDefaultDatabase } from '../src/services/storage/database';
+import { isEncryptedStorageContent } from '../src/services/storage/databaseEncryption';
 import { DataManagementService } from '../src/services/storage/dataManagement';
 import { localBaseQuery } from '../src/services/storage/localBaseQuery';
+import { AppSecurityService } from '../src/services/security/appSecurity';
 import { STORAGE_KEYS } from '../src/utils/env';
 import { resetDatabase } from '../src/utils/resetDatabase';
 
@@ -51,6 +53,63 @@ describe('database storage service', () => {
     const resetAccounts = await runQuery('/accounts');
 
     expect((resetAccounts.data as any[]).map(account => account.id).sort()).toEqual(defaultAccountIds);
+  });
+
+  it('encrypts stored app data and migrates legacy plaintext databases', async () => {
+    await appDatabaseStore.save({
+      accounts: [{ id: 'account-a', name: 'Cash', type: 'cash', initialBalance: 25, openingBalance: 25, currencyCode: 'BDT', isArchived: false, createdAt: 'now', updatedAt: 'now' }],
+      categories: [],
+      transactions: [],
+      budgets: [],
+      attachments: [],
+      recurringRules: [],
+      transactionTemplates: [],
+      version: '1.0.0',
+      createdAt: 'now',
+      updatedAt: 'now',
+    });
+
+    const encryptedPayload = await AsyncStorage.getItem(STORAGE_KEYS.APP_DB);
+    expect(encryptedPayload).toBeTruthy();
+    expect(isEncryptedStorageContent(encryptedPayload || '')).toBe(true);
+    expect(encryptedPayload).not.toContain('account-a');
+
+    await AsyncStorage.setItem(
+      STORAGE_KEYS.APP_DB,
+      JSON.stringify({
+        accounts: [{ id: 'legacy-account', name: 'Legacy', type: 'cash', openingBalance: 10, currencyCode: 'BDT', isArchived: false, createdAt: 'now', updatedAt: 'now' }],
+        categories: [],
+        transactions: [],
+        budgets: [],
+        attachments: [],
+        recurringRules: [],
+        transactionTemplates: [],
+        version: '1.0.0',
+      })
+    );
+    appDatabaseStore.clearCache();
+
+    const migrated = await appDatabaseStore.load();
+    const migratedPayload = await AsyncStorage.getItem(STORAGE_KEYS.APP_DB);
+
+    expect(migrated.accounts[0].id).toBe('legacy-account');
+    expect(isEncryptedStorageContent(migratedPayload || '')).toBe(true);
+    expect(migratedPayload).not.toContain('legacy-account');
+  });
+
+  it('stores and verifies PIN hashes without persisting the raw PIN', async () => {
+    await AppSecurityService.setPin('123456');
+
+    expect(await AppSecurityService.hasPin()).toBe(true);
+    expect(await AppSecurityService.verifyPin('123456')).toBe(true);
+    expect(await AppSecurityService.verifyPin('111111')).toBe(false);
+
+    const storedPinHash = await AsyncStorage.getItem(STORAGE_KEYS.PIN_HASH);
+    expect(storedPinHash).toBeTruthy();
+    expect(storedPinHash).not.toContain('123456');
+
+    await AppSecurityService.clearPin();
+    expect(await AppSecurityService.hasPin()).toBe(false);
   });
 
   it('replace clears stale query cache for the next local query', async () => {
@@ -197,7 +256,10 @@ describe('database storage service', () => {
     await DataManagementService.backupAllData();
 
     const backupJson = (RNFS.writeFile as jest.Mock).mock.calls[0][1];
-    const backup = JSON.parse(backupJson);
+    expect(isEncryptedStorageContent(backupJson)).toBe(true);
+    expect(backupJson).not.toContain('attachment-1');
+
+    const backup = await DataManagementService.parseBackupContent(backupJson);
 
     expect(backup.attachments).toEqual(database.attachments);
     expect(backup.recurringRules).toEqual(database.recurringRules);

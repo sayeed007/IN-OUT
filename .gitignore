@@ -77,6 +77,12 @@ yarn-error.log
 # Google Cloud credentials (never commit these!)
 client_secret*.json
 
+# Generated financial exports/backups (may contain private user data)
+financial_backup_*.json
+transactions_export_*.csv
+*_financial_backup_*.json
+*_transactions_export_*.csv
+
 # Temporary files
 *.diff
 *.patch

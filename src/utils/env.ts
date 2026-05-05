@@ -31,6 +31,8 @@ export const STORAGE_KEYS = {
   USER_PREFERENCES: 'userPreferences',
   PIN_HASH: 'pinHash',
   BIOMETRIC_ENABLED: 'biometricEnabled',
+  APP_DB_ENCRYPTION_SECRET: 'appDbEncryptionSecret',
+  BACKUP_ENCRYPTION_SECRET: 'backupEncryptionSecret',
   LAST_BACKUP_DATE: 'lastBackupDate',
   EMAIL_BACKUP_SETTINGS: 'emailBackupSettings',
   SCHEDULED_BACKUP_SETTINGS: 'scheduledBackupSettings',

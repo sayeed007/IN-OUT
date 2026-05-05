@@ -5,7 +5,7 @@ import { Transaction, Category, Budget } from '../../../types/global';
 import { CustomPeriodState } from '../components/CustomComparison';
 import { ReportPeriod } from '../components/PeriodSelector';
 
-interface UseReportDataProps {
+export interface UseReportDataProps {
     periodTransactions: Transaction[];
     categories: Category[];
     dateRange: {
@@ -18,6 +18,8 @@ interface UseReportDataProps {
     transactions: Transaction[];
     budgets?: Budget[];
 }
+
+type ReportTheme = ReturnType<typeof useTheme>['theme'];
 
 export interface ReportData {
     totals: {
@@ -100,7 +102,7 @@ export interface ReportData {
     }>;
 }
 
-export const useReportData = ({
+export const buildReportData = ({
     periodTransactions,
     categories,
     dateRange,
@@ -108,10 +110,7 @@ export const useReportData = ({
     customPeriod,
     transactions,
     budgets = [],
-}: UseReportDataProps): ReportData => {
-    const { theme } = useTheme();
-
-    return useMemo(() => {
+}: UseReportDataProps, theme: ReportTheme): ReportData => {
         const incomeTransactions = periodTransactions.filter(t => t.type === 'income');
         const expenseTransactions = periodTransactions.filter(t => t.type === 'expense');
 
@@ -417,5 +416,23 @@ export const useReportData = ({
             categoryTrendData,
             heatmapData,
         };
-    }, [periodTransactions, categories, dateRange.start.valueOf(), dateRange.end.valueOf(), selectedPeriod, customPeriod, transactions, budgets, theme]);
+};
+
+export const useReportData = (props: UseReportDataProps): ReportData => {
+    const { theme } = useTheme();
+
+    return useMemo(
+        () => buildReportData(props, theme),
+        [
+            props.periodTransactions,
+            props.categories,
+            props.dateRange.start,
+            props.dateRange.end,
+            props.selectedPeriod,
+            props.customPeriod,
+            props.transactions,
+            props.budgets,
+            theme,
+        ]
+    );
 };

@@ -1,6 +1,7 @@
 # Google Drive Backup Status
 
-Current status: implemented as a prototype, not production-ready.
+Current status: encrypted backup upload/restore is implemented, but native
+Google setup and backup key recovery still need production verification.
 
 The app contains Google Sign-In and Drive backup code in:
 
@@ -20,17 +21,21 @@ the current repo does not support that claim.
 - Android debug signing now validates with `debug.keystore`.
 - Release signing still requires secure `INOUT_RELEASE_*` Gradle properties or
   environment variables.
-- Google Drive backups use JSON produced by `DataManagementService.backupAllData`.
+- Google Drive backups use encrypted JSON produced by
+  `DataManagementService.backupAllData`.
 - Backup/restore now routes through the shared local database service and
   preserves extended database collections such as attachments, recurring rules,
   and transaction templates.
-- Backups are not encrypted before upload.
+- Restore accepts encrypted backups and legacy plaintext backup JSON.
+- The current backup encryption secret is generated locally. A reinstall or new
+  device cannot restore encrypted backups unless a key export/passphrase flow is
+  added.
 
 ## Production Risks
 
 | Risk | Impact |
 | --- | --- |
-| Unencrypted backup JSON | User financial data is readable in the backup file. |
+| Backup key portability | Encrypted Drive backups are not yet portable across reinstall/device without a recovery/key export flow. |
 | Restore validation gaps | Restore has basic shape validation; migration/version compatibility still needs stronger tests for old backups. |
 | Stale setup docs | Google/Firebase console setup may not match current package/signing config. |
 | Missing iOS URL scheme | Google Sign-In may fail on iOS until URL schemes are configured. |
@@ -38,8 +43,7 @@ the current repo does not support that claim.
 ## Required Before Release
 
 1. Fix Android signing/build configuration.
-2. Decide whether Drive backups must be encrypted. For financial data, encryption
-   is strongly recommended.
+2. Add a user-owned backup passphrase or key export/recovery flow.
 3. Add stronger migration handling for old backup versions.
 4. Add restore tests for valid backup, old backup, invalid backup, and cancelled
    restore.
@@ -71,7 +75,7 @@ npm run ios
 Feature checks:
 
 - Sign in with Google.
-- Upload a backup.
+- Upload an encrypted backup.
 - List app-created backups.
 - Restore a backup.
 - Restart the app and verify restored data is still visible.
@@ -80,6 +84,7 @@ Feature checks:
 
 ## Privacy Note
 
-Do not ship Google Drive backup while it uploads plaintext financial data unless
-that behavior is intentional, disclosed, and accepted. Prefer encrypting the
-backup before upload.
+Google Drive uploads are no longer plaintext JSON. Store disclosures and the
+privacy policy still need to say that encrypted financial backups can be stored
+in the user's Google Drive, and that recovery depends on the app's final backup
+key/passphrase design.

@@ -25,14 +25,15 @@ not as a complete file listing.
 | `src/app/navigation/` | Root stack, tabs, settings stack, tab bar components, navigation types. |
 | `src/app/providers/` | Store and app-level providers. |
 | `src/components/` | Shared form, layout, list, modal, and UI components. |
-| `src/screens/auth/` | Onboarding and placeholder lock screen. |
+| `src/screens/auth/` | Onboarding and PIN lock screen. |
 | `src/screens/dashboard/` | Dashboard screen and summary/chart components. |
 | `src/screens/transactions/` | Transaction list, add, edit modal, detail, filters, supporting components. |
 | `src/screens/budgets/` | Budget screen, creation modal, budget progress cards. |
 | `src/screens/reports/` | Reports screen, report hook, period selector, charts, export buttons. |
 | `src/screens/settings/` | Settings, account/category management, backup/cloud/danger/preferences components. |
 | `src/state/` | Redux store, RTK Query API, app/preferences slices. |
-| `src/services/storage/` | Local DB base query, app initialization, import/export, Google Drive backup, scheduled backup. |
+| `src/services/storage/` | Local DB base query, encrypted database serialization, app initialization, import/export, Google Drive backup, scheduled backup. |
+| `src/services/security/` | Encryption envelope helpers and PIN/security secret management. |
 | `src/theme/` | Theme colors and theme provider. |
 | `src/types/` | Global and navigation TypeScript types. |
 | `src/utils/` | Environment constants, reset/debug utilities, helper functions. |
@@ -53,15 +54,15 @@ not as a complete file listing.
 | Path | Why It Matters |
 | --- | --- |
 | `src/state/api.ts` | Defines RTK Query endpoints and cache tags. |
-| `src/services/storage/localBaseQuery.ts` | Local REST-like query implementation over AsyncStorage and in-memory cache. |
-| `src/services/storage/dataManagement.ts` | CSV export/import and local backup/restore. |
-| `src/services/storage/googleDriveBackup.ts` | Google Sign-In and Drive backup/restore. |
+| `src/services/storage/localBaseQuery.ts` | Local REST-like query implementation over the encrypted database store. |
+| `src/services/storage/dataManagement.ts` | CSV export/import and encrypted local backup/restore. |
+| `src/services/storage/googleDriveBackup.ts` | Google Sign-In and encrypted Drive backup/restore. |
 | `src/services/storage/appInitialization.ts` | Onboarding status, default seeding, migration helpers. |
 | `src/utils/resetDatabase.ts` | Direct AsyncStorage reset helper. |
 
 ## Known Mismatches
 
 - Some older docs mention files that do not exist anymore.
-- The app currently has no complete biometric/PIN lock despite old docs claiming it.
+- PIN app lock is implemented; biometric support is intentionally not claimed until a native biometric package is wired in.
 - Attachments are in the data model/spec but are not a production-ready feature.
 - Google Drive setup still requires device verification and final signing/package configuration.

@@ -5,6 +5,8 @@ import {
   DATABASE_VERSION,
   type AppDatabase,
 } from './database';
+import { STORAGE_KEYS as APP_STORAGE_KEYS } from '../../utils/env';
+import { parseBackupFromImport, serializeBackupForExport } from './databaseEncryption';
 
 // Storage keys
 export const STORAGE_KEYS = {
@@ -129,7 +131,17 @@ class AppInitializationService {
    */
   async resetAppData(): Promise<void> {
     try {
-      const keys = Object.values(STORAGE_KEYS);
+      const keys = [
+        ...Object.values(STORAGE_KEYS),
+        APP_STORAGE_KEYS.APP_DB,
+        APP_STORAGE_KEYS.PIN_HASH,
+        APP_STORAGE_KEYS.BIOMETRIC_ENABLED,
+        APP_STORAGE_KEYS.APP_DB_ENCRYPTION_SECRET,
+        APP_STORAGE_KEYS.BACKUP_ENCRYPTION_SECRET,
+        APP_STORAGE_KEYS.LAST_BACKUP_DATE,
+        APP_STORAGE_KEYS.SCHEDULED_BACKUP_SETTINGS,
+        APP_STORAGE_KEYS.GOOGLE_DRIVE_BACKUP_SETTINGS,
+      ];
       await AsyncStorage.multiRemove(keys);
       appDatabaseStore.clearCache();
       console.info('App data reset successfully');
@@ -221,7 +233,7 @@ class AppInitializationService {
         backupVersion: DATABASE_VERSION,
       };
 
-      const backupString = JSON.stringify(backupData, null, 2);
+      const backupString = await serializeBackupForExport(backupData);
 
       // Update backup timestamp
       await AsyncStorage.setItem(STORAGE_KEYS.BACKUP_TIMESTAMP, new Date().toISOString());
@@ -238,9 +250,9 @@ class AppInitializationService {
    */
   async restoreFromBackup(backupString: string): Promise<void> {
     try {
-      const backupData = JSON.parse(backupString);
+      const backupData = await parseBackupFromImport(backupString);
       await appDatabaseStore.replace({
-        ...backupData,
+        ...(backupData as Record<string, unknown>),
         updatedAt: new Date().toISOString(),
       });
       console.info('Database restored from backup successfully');

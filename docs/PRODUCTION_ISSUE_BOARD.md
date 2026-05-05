@@ -28,17 +28,17 @@ Last broad audit: 2026-05-05.
 | P0-006 | done | Budgets | Budget endpoint accepts `periodId`, but local query did not filter by it. | Fixed `localBaseQuery.ts` to filter by `periodId`; added `__tests__/localBaseQuery.test.ts`. Verified with `npx jest --runInBand` on 2026-05-05. | Budgets are scoped to the selected period in screens and reports. |
 | P0-007 | done | Import/restore | CSV import appended transactions without balance recalculation, duplicate handling, or relation validation. | CSV import now validates type/date/amount/account/category/transfer destination, skips duplicate IDs, reports invalid rows, and saves through account reconciliation. Verified in `__tests__/databaseStorage.test.ts` on 2026-05-05. | Import validates headers/rows, previews errors, validates account/category IDs, deduplicates, and reconciles balances. |
 | P0-008 | done | Backup/restore | Backup/restore only preserved selected arrays and could drop future/extra collections. | Backup now serializes the normalized full DB shape, and restore uses `appDatabaseStore.replace` to preserve extended collections/version fields. Added backup/restore preservation test on 2026-05-05. | Full versioned database backup/restore with schema validation and migration support. |
-| P0-009 | todo | Security | Financial data is stored plaintext in AsyncStorage. | Storage service design. | Decide and implement encryption strategy, or document risk clearly before release. |
-| P0-010 | todo | Security | App lock/biometric security is claimed but not implemented. | `LockScreen.tsx`, README history. | PIN/biometric lock works on launch/background, or all claims/settings are removed. |
-| P0-011 | todo | Privacy | Google Drive backup uploads unencrypted financial JSON. | `googleDriveBackup.ts`. | Backup is encrypted or privacy policy/store disclosures explicitly cover this behavior. |
-| P0-012 | todo | Repo hygiene | `docs/financial_backup_2025-12-02.json` contains real-looking financial data. | `docs/financial_backup_2025-12-02.json`. | File is removed from repo/worktree after confirming it is not needed, backup/export patterns are ignored, and git history risk is understood. |
+| P0-009 | done | Security | Financial data is stored plaintext in AsyncStorage. | Added AES/HMAC encrypted storage envelopes around `appDatabaseStore` writes, with legacy plaintext migration. Added tests verifying the persisted `appDb` payload does not contain raw account data on 2026-05-05. Native keystore hardening is tracked separately in P1-016. | Decide and implement encryption strategy, or document risk clearly before release. |
+| P0-010 | done | Security | App lock/biometric security is claimed but not implemented. | Replaced placeholder `LockScreen` with PIN unlock, added Settings PIN setup/disable flow, and lock-on-launch/background timeout wiring. Biometric wording was removed from active UI/docs until native biometric support exists. Verified with `npm run ts` and Jest security coverage on 2026-05-05. | PIN/biometric lock works on launch/background, or all claims/settings are removed. |
+| P0-011 | done | Privacy | Google Drive backup uploads unencrypted financial JSON. | Local and Google Drive backups now write encrypted JSON envelopes from `DataManagementService.backupAllData`; restore accepts encrypted and legacy plaintext backups. Drive metadata/UI now describes encrypted backups. Backup key portability is tracked in P1-016. | Backup is encrypted or privacy policy/store disclosures explicitly cover this behavior. |
+| P0-012 | done | Repo hygiene | `docs/financial_backup_2025-12-02.json` contains real-looking financial data. | Removed the file from the worktree and added backup/export ignore patterns on 2026-05-05. `docs/README.md` records that git history should still be treated as sensitive unless rewritten or kept private. | File is removed from repo/worktree after confirming it is not needed, backup/export patterns are ignored, and git history risk is understood. |
 
 ## P1 - Production Hardening
 
 | ID | Status | Area | Issue | Evidence | Done When |
 | --- | --- | --- | --- | --- | --- |
 | P1-001 | done | Tests | Jest could not parse ESM from `@react-navigation/native` and related dependencies. | Added Jest transform allowlist and test mocks in `jest.config.js`/`jest.setup.js`; app smoke test now unmounts cleanly. Verified `npx jest --runInBand` passes on 2026-05-05. | Jest config transforms/mocks RN navigation dependencies and baseline test passes. |
-| P1-002 | todo | Tests | Critical business logic has very limited unit coverage. | Current coverage includes app smoke test and budget `periodId` filtering only. | Tests cover balance invariants, transfers, budget period filtering, restore/import/reset, reports. |
+| P1-002 | done | Tests | Critical business logic has very limited unit coverage. | Expanded storage tests for encrypted DB migration, PIN hash behavior, balance invariants, transfers via import, account delete guards, backup/restore, CSV import, reset, and budget filtering. Extracted report data builder and added report summary/budget/trend coverage. Verified `npx jest --runInBand` passes with 4 suites, 12 tests on 2026-05-05. | Tests cover balance invariants, transfers, budget period filtering, restore/import/reset, reports. |
 | P1-003 | todo | Reports | Reports call `useGetTransactionsQuery({})`; local query defaults to 1000 rows. | `ReportsScreen.tsx`, `localBaseQuery.ts`. | Reports operate on complete requested period data or a paginated/aggregated query. |
 | P1-004 | todo | Performance | Reports and dashboard repeatedly scan arrays; not ready for large histories. | `useReportData.ts`, dashboard calculations. | Aggregation is indexed/memoized or moved to a local DB query layer; large-history test exists. |
 | P1-005 | todo | Export | File export to public Downloads may fail on modern Android without SAF/MediaStore handling. | `dataManagement.ts`, report `ExportButtons.tsx`. | Android and iOS export flows are tested on current OS versions. |
@@ -52,6 +52,7 @@ Last broad audit: 2026-05-05.
 | P1-013 | todo | Onboarding | Onboarding initializes DB before completion; currency/seed can become inconsistent if user exits or changes choices. | `AccountSetupStep.tsx`, `appInitialization.ts`. | Onboarding is transactional or restart-safe. |
 | P1-014 | todo | Docs | README and docs previously claimed incomplete features. | README history, docs folder. | Docs index identifies current vs historical docs; user-facing claims match actual app. |
 | P1-015 | todo | Dependencies | `npm audit` reports 14 vulnerabilities. | `npm audit`. | Production dependency audit is clean or documented with accepted dev-only risks. |
+| P1-016 | todo | Security | Encryption secrets are generated and stored locally; backups are encrypted but not portable across reinstall/device unless the same local secret is present. | `appSecurity.ts`, `databaseEncryption.ts`, backup restore flow. | Move DB key storage to native secure storage/keychain and add a user-owned backup passphrase or key export/recovery flow. |
 
 ## P2 - Product Polish
 
@@ -70,7 +71,7 @@ Run on 2026-05-05:
 npm ci                         passed
 npm run ts                     passed
 npm run lint                   passed with Baseline freshness warning
-npx jest --runInBand           passed; 3 test suites, 9 tests
+npx jest --runInBand           passed; 4 test suites, 12 tests
 android validateSigningDebug   passed
 npm audit                      14 vulnerabilities
 ```
@@ -80,6 +81,6 @@ passes without reporting an open handle.
 
 ## Suggested Fix Order
 
-1. P1-002 so future fixes are protected with broader tests.
-2. P0-009 through P0-011 before real users or store review.
-3. P1 native release, docs, dependencies, reports, and UX cleanup.
+1. P1-003 and P1-004 so reports do not silently cap or slow down on large histories.
+2. P1-016 so encryption keys and backup restore work across real release scenarios.
+3. P1 native release, docs, dependencies, exports, currency, and transaction UX cleanup.

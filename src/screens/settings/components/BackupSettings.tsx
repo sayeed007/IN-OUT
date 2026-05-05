@@ -53,7 +53,7 @@ const BackupSettings: React.FC = () => {
     setModal({
       type: 'confirmation',
       title: 'Create Backup',
-      message: 'This will create a complete backup of all your data as a JSON file and open the share menu.',
+      message: 'This will create an encrypted backup of all your data and open the share menu.',
       confirmText: 'Create & Share',
       icon: 'shield-checkmark-outline',
       onConfirm: async () => {
@@ -261,12 +261,12 @@ const BackupSettings: React.FC = () => {
         <Text style={styles.sectionTitle}>Backup & Restore</Text>
 
         <Text style={styles.infoText}>
-          Create backups of your data and share them via email, messaging apps, or cloud storage.
+          Create encrypted backups of your data and share them via email, messaging apps, or cloud storage.
         </Text>
 
         <SettingItem
           title="Create Backup"
-          subtitle={isLoading ? "Creating backup..." : "Backup all data and share (JSON format)"}
+          subtitle={isLoading ? "Creating backup..." : "Backup all data and share encrypted JSON"}
           onPress={handleCreateBackup}
           disabled={isLoading}
         />

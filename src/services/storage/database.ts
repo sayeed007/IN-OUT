@@ -2,6 +2,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Account, Budget, Category, Transaction } from '../../types/global';
 import { ACCOUNT_TYPES } from '../../constants/accountTypes';
 import { STORAGE_KEYS } from '../../utils/env';
+import {
+  isEncryptedStorageContent,
+  parseDatabaseFromStorage,
+  serializeDatabaseForStorage,
+} from './databaseEncryption';
 
 export const DATABASE_VERSION = '1.0.0';
 
@@ -190,8 +195,13 @@ class AppDatabaseStore {
       return null;
     }
 
-    const database = normalizeDatabase(JSON.parse(dbJson));
+    const database = normalizeDatabase(await parseDatabaseFromStorage(dbJson));
     this.cache = cloneDatabase(database);
+
+    if (!isEncryptedStorageContent(dbJson)) {
+      await this.save(database);
+    }
+
     return cloneDatabase(database);
   }
 
@@ -213,7 +223,10 @@ class AppDatabaseStore {
   async save(database: AppDatabase): Promise<void> {
     const normalized = reconcileAccountBalances(normalizeDatabase(database));
     this.cache = cloneDatabase(normalized);
-    await AsyncStorage.setItem(STORAGE_KEYS.APP_DB, JSON.stringify(normalized));
+    await AsyncStorage.setItem(
+      STORAGE_KEYS.APP_DB,
+      await serializeDatabaseForStorage(normalized)
+    );
   }
 
   async replace(database: unknown): Promise<AppDatabase> {

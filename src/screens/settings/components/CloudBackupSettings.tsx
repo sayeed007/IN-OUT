@@ -322,7 +322,7 @@ const CloudBackupSettings: React.FC = () => {
     setModal({
       type: 'confirmation',
       title: 'Backup to Google Drive',
-      message: 'This will upload your data to Google Drive. Continue?',
+      message: 'This will upload an encrypted backup to Google Drive. Continue?',
       confirmText: 'Backup',
       icon: 'cloud-upload-outline',
       onConfirm: async () => {
@@ -491,7 +491,7 @@ const CloudBackupSettings: React.FC = () => {
       setModal({
         type: 'confirmation',
         title: 'Enable Auto Backup',
-        message: `This will automatically backup your data to Google Drive ${getFrequencyLabel(backupFrequency).toLowerCase()}.`,
+        message: `This will automatically upload encrypted backups to Google Drive ${getFrequencyLabel(backupFrequency).toLowerCase()}.`,
         confirmText: 'Enable',
         icon: 'time-outline',
         onConfirm: async () => {
@@ -587,7 +587,7 @@ const CloudBackupSettings: React.FC = () => {
         {!isSignedIn ? (
           <>
             <Text style={styles.infoText}>
-              Sign in to Google Drive to backup and restore your data to the cloud, and enable automatic backups.
+              Sign in to Google Drive to backup and restore encrypted data in the cloud, and enable automatic backups.
             </Text>
             <SettingItem
               title="Connect Google Drive"
@@ -645,7 +645,7 @@ const CloudBackupSettings: React.FC = () => {
 
             <SettingItem
               title="Backup to Cloud"
-              subtitle={isLoading ? "Backing up..." : "Upload backup to Google Drive now"}
+              subtitle={isLoading ? "Backing up..." : "Upload encrypted backup to Google Drive now"}
               onPress={handleBackupToCloud}
               disabled={isLoading}
             />
@@ -671,7 +671,7 @@ const CloudBackupSettings: React.FC = () => {
               title={autoBackupEnabled ? "Disable Auto Backup" : "Enable Auto Backup"}
               subtitle={autoBackupEnabled
                 ? `Auto backup is active (${getFrequencyLabel(backupFrequency)})`
-                : "Automatically backup to Google Drive"
+                : "Automatically upload encrypted backups to Google Drive"
               }
               onPress={handleToggleAutoBackup}
               disabled={isLoading}

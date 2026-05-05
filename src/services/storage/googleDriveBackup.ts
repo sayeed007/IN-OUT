@@ -176,7 +176,7 @@ export class GoogleDriveBackupService {
       const metadata = {
         name: backupResult.fileName,
         mimeType: 'application/json',
-        description: 'Financial app backup - created by In & Out',
+        description: 'Encrypted financial app backup - created by In & Out',
       };
 
       // Upload to Google Drive using multipart upload
@@ -363,7 +363,7 @@ export class GoogleDriveBackupService {
       }
 
       const backupContent = await response.text();
-      const backupData = JSON.parse(backupContent);
+      const backupData = await DataManagementService.parseBackupContent(backupContent);
 
       await DataManagementService.restoreBackupData(backupData);
 

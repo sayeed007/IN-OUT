@@ -47,7 +47,7 @@ debug signing validation still need to be kept green:
 - `npm ci` completed.
 - `npm run ts` passed.
 - `npm run lint` passed with only a Baseline data freshness warning.
-- `npx jest --runInBand` passed with 3 test suites and 9 tests.
+- `npx jest --runInBand` passed with 4 test suites and 12 tests.
 - `android\gradlew.bat :app:validateSigningDebug` passed.
 - `npm audit` reports 14 vulnerabilities: 1 low, 6 moderate, 6 high, 1 critical.
 
@@ -60,6 +60,7 @@ debug signing validation still need to be kept green:
 - Redux Persist
 - React Navigation
 - AsyncStorage
+- CryptoJS encrypted payload envelopes for local DB and backup files
 - React Native FS, Share, Document Picker
 - Google Sign-In and Google Drive API calls
 - Victory/Skia chart-related packages
@@ -73,24 +74,13 @@ In local/offline mode, those endpoints use a custom base query:
 
 - `src/services/storage/localBaseQuery.ts`
 - Main persisted key: `appDb`
-- Storage backend: AsyncStorage
+- Storage backend: AsyncStorage with encrypted database payloads
 - Data shape: one monolithic JSON object containing accounts, categories,
   transactions, budgets, and related collections.
 
-Important current risk: `localBaseQuery` keeps an in-memory cache, but several
-other services write directly to AsyncStorage. Import, restore, and reset can
-therefore leave the UI or the next mutation using stale cached data.
-
-Services that currently write storage directly include:
-
-- `src/services/storage/dataManagement.ts`
-- `src/services/storage/googleDriveBackup.ts`
-- `src/services/storage/appInitialization.ts`
-- `src/utils/resetDatabase.ts`
-
-This must be fixed before production. All database replacement/reset/import
-paths should go through one storage service that can clear local cache, reset
-RTK Query state, validate schema, and preserve migrations.
+The storage service now centralizes database load/save/reset/restore paths,
+normalizes the database shape, reconciles balances, and migrates legacy
+plaintext `appDb` payloads into encrypted envelopes.
 
 ## Core Data Concepts
 
@@ -103,10 +93,8 @@ Key entities:
 - `Category`: income/expense classification.
 - `Budget`: category budget for a period.
 
-Important current risk: account `openingBalance` is used as the mutable current
-balance. Transaction create/update/delete mutates it directly. For production,
-starting balance and current balance should be separated, or current balance
-should be derived from starting balance plus transaction deltas.
+Accounts now keep `initialBalance` as the editable starting balance and derive
+`openingBalance` as the current reconciled balance from transaction deltas.
 
 ## Main User Flows
 
@@ -125,13 +113,11 @@ The full tracked list is in `docs/PRODUCTION_ISSUE_BOARD.md`. The top blockers
 are:
 
 1. Reports silently cap transaction data at 1000 rows.
-2. App lock/biometric security is not implemented.
-3. Financial data is stored in plaintext AsyncStorage.
-4. Google Drive backup uploads unencrypted financial JSON.
-5. iOS bundle ID, display name, permissions, and privacy metadata are not
+2. Encryption keys still need native secure storage and portable backup recovery.
+3. iOS bundle ID, display name, permissions, and privacy metadata are not
     release-ready.
-6. Test coverage is still minimal outside the storage/data correctness layer.
-7. Docs contain stale claims and a real-looking backup JSON file.
+4. Test coverage still needs to grow around UI flows and large-history behavior.
+5. `npm audit` still reports production-relevant dependency risk until triaged.
 
 ## Local Development
 
@@ -203,7 +189,7 @@ Before App Store or Play Store submission, the project should have:
 - A migration-safe local database strategy.
 - Derived or reconciled balances with tests.
 - Import/export/backup validation and recovery tests.
-- App lock or explicit removal of security claims.
+- PIN app lock and clear handling for unsupported biometric claims.
 - Privacy policy and store privacy answers aligned with actual data behavior.
 - No real personal financial backup data committed to the repo.
 - Updated docs that match the code.
