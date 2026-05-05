@@ -47,7 +47,7 @@ debug signing validation still need to be kept green:
 - `npm ci` completed.
 - `npm run ts` passed.
 - `npm run lint` passed with only a Baseline data freshness warning.
-- `npx jest --runInBand` passed with 4 test suites and 12 tests.
+- `npx jest --runInBand` passed with 4 test suites and 14 tests.
 - `android\gradlew.bat :app:validateSigningDebug` passed.
 - `npm audit` reports 14 vulnerabilities: 1 low, 6 moderate, 6 high, 1 critical.
 
@@ -61,6 +61,8 @@ debug signing validation still need to be kept green:
 - React Navigation
 - AsyncStorage
 - CryptoJS encrypted payload envelopes for local DB and backup files
+- React Native Keychain for generated local encryption secrets and saved backup
+  passphrase support
 - React Native FS, Share, Document Picker
 - Google Sign-In and Google Drive API calls
 - Victory/Skia chart-related packages
@@ -112,11 +114,12 @@ Several flows exist but need hardening. The issue board tracks known defects.
 The full tracked list is in `docs/PRODUCTION_ISSUE_BOARD.md`. The top blockers
 are:
 
-1. Reports silently cap transaction data at 1000 rows.
-2. Encryption keys still need native secure storage and portable backup recovery.
-3. iOS bundle ID, display name, permissions, and privacy metadata are not
+1. iOS bundle ID, display name, permissions, and privacy metadata are not
     release-ready.
-4. Test coverage still needs to grow around UI flows and large-history behavior.
+2. Transaction list edit/delete actions and picker cancel behavior still need
+    hardening.
+3. Currency formatting is still inconsistent in several UI/export paths.
+4. Onboarding restart safety and native release QA still need work.
 5. `npm audit` still reports production-relevant dependency risk until triaged.
 
 ## Local Development
@@ -190,6 +193,7 @@ Before App Store or Play Store submission, the project should have:
 - Derived or reconciled balances with tests.
 - Import/export/backup validation and recovery tests.
 - PIN app lock and clear handling for unsupported biometric claims.
+- Real Android/iOS smoke tests for export/share and Google Drive backup/restore.
 - Privacy policy and store privacy answers aligned with actual data behavior.
 - No real personal financial backup data committed to the repo.
 - Updated docs that match the code.

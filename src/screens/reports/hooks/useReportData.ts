@@ -108,21 +108,101 @@ export const buildReportData = ({
     dateRange,
     selectedPeriod,
     customPeriod,
-    transactions,
+    transactions: _transactions,
     budgets = [],
 }: UseReportDataProps, theme: ReportTheme): ReportData => {
-        const incomeTransactions = periodTransactions.filter(t => t.type === 'income');
-        const expenseTransactions = periodTransactions.filter(t => t.type === 'expense');
+        const incomeTransactions: Transaction[] = [];
+        const expenseTransactions: Transaction[] = [];
+        const incomeTotalsByCategory = new Map<string, number>();
+        const expenseTotalsByCategory = new Map<string, number>();
+        const dailyTotals = new Map<string, { income: number; expense: number; transactionCount: number }>();
+        const dailyExpenseTotalsByCategory = new Map<string, Map<string, number>>();
+        let totalIncome = 0;
+        let totalExpense = 0;
 
-        const totalIncome = incomeTransactions.reduce((sum, t) => sum + t.amount, 0);
-        const totalExpense = expenseTransactions.reduce((sum, t) => sum + t.amount, 0);
+        const addDailyTotal = (transaction: Transaction) => {
+            const dateKey = dayjs(transaction.date).format('YYYY-MM-DD');
+            const existing = dailyTotals.get(dateKey) || { income: 0, expense: 0, transactionCount: 0 };
+            if (transaction.type === 'income') {
+                existing.income += transaction.amount;
+            } else if (transaction.type === 'expense') {
+                existing.expense += transaction.amount;
+                if (transaction.categoryId) {
+                    const categoryTotals = dailyExpenseTotalsByCategory.get(dateKey) || new Map<string, number>();
+                    categoryTotals.set(
+                        transaction.categoryId,
+                        (categoryTotals.get(transaction.categoryId) || 0) + transaction.amount
+                    );
+                    dailyExpenseTotalsByCategory.set(dateKey, categoryTotals);
+                }
+            }
+            existing.transactionCount += 1;
+            dailyTotals.set(dateKey, existing);
+        };
+
+        periodTransactions.forEach(transaction => {
+            if (transaction.type === 'income') {
+                incomeTransactions.push(transaction);
+                totalIncome += transaction.amount;
+                if (transaction.categoryId) {
+                    incomeTotalsByCategory.set(
+                        transaction.categoryId,
+                        (incomeTotalsByCategory.get(transaction.categoryId) || 0) + transaction.amount
+                    );
+                }
+                addDailyTotal(transaction);
+                return;
+            }
+
+            if (transaction.type === 'expense') {
+                expenseTransactions.push(transaction);
+                totalExpense += transaction.amount;
+                if (transaction.categoryId) {
+                    expenseTotalsByCategory.set(
+                        transaction.categoryId,
+                        (expenseTotalsByCategory.get(transaction.categoryId) || 0) + transaction.amount
+                    );
+                }
+                addDailyTotal(transaction);
+            }
+        });
         const netAmount = totalIncome - totalExpense;
+        const sumDailyTotalsBetween = (start: dayjs.Dayjs, end: dayjs.Dayjs) => {
+            let income = 0;
+            let expense = 0;
+            let currentDay = start.clone();
+
+            while (currentDay.isBefore(end.add(1, 'day'))) {
+                const dayTotal = dailyTotals.get(currentDay.format('YYYY-MM-DD'));
+                income += dayTotal?.income || 0;
+                expense += dayTotal?.expense || 0;
+                currentDay = currentDay.add(1, 'day');
+            }
+
+            return { income, expense, net: income - expense };
+        };
+        const sumCategoryExpensesBetween = (
+            categoryId: string,
+            start: dayjs.Dayjs,
+            end: dayjs.Dayjs
+        ) => {
+            let amount = 0;
+            let currentDay = start.clone();
+
+            while (currentDay.isBefore(end.add(1, 'day'))) {
+                amount += dailyExpenseTotalsByCategory
+                    .get(currentDay.format('YYYY-MM-DD'))
+                    ?.get(categoryId) || 0;
+                currentDay = currentDay.add(1, 'day');
+            }
+
+            return amount;
+        };
 
         // Category breakdown
         const incomeCategoryData = categories
             .map(category => {
-                const categoryTransactions = incomeTransactions.filter(t => t.categoryId === category.id);
-                const amount = categoryTransactions.reduce((sum, t) => sum + t.amount, 0);
+                const amount = incomeTotalsByCategory.get(category.id) || 0;
                 return { category, amount, type: 'income' as const };
             })
             .filter(item => item.amount > 0)
@@ -130,8 +210,7 @@ export const buildReportData = ({
 
         const expenseCategoryData = categories
             .map(category => {
-                const categoryTransactions = expenseTransactions.filter(t => t.categoryId === category.id);
-                const amount = categoryTransactions.reduce((sum, t) => sum + t.amount, 0);
+                const amount = expenseTotalsByCategory.get(category.id) || 0;
                 return { category, amount, type: 'expense' as const };
             })
             .filter(item => item.amount > 0)
@@ -142,20 +221,13 @@ export const buildReportData = ({
 
         if (selectedPeriod === 'custom' && customPeriod.items.length > 0) {
             trendData = customPeriod.items.map(item => {
-                const itemTransactions = transactions.filter(t => {
-                    const transactionDate = dayjs(t.date);
-                    return transactionDate.isAfter(item.start.subtract(1, 'day')) &&
-                        transactionDate.isBefore(item.end.add(1, 'day'));
-                });
-
-                const itemIncome = itemTransactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
-                const itemExpense = itemTransactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+                const itemTotals = sumDailyTotalsBetween(item.start, item.end);
 
                 return {
                     date: item.label,
-                    income: itemIncome,
-                    expense: itemExpense,
-                    net: itemIncome - itemExpense
+                    income: itemTotals.income,
+                    expense: itemTotals.expense,
+                    net: itemTotals.net
                 };
             });
         } else {
@@ -176,20 +248,13 @@ export const buildReportData = ({
                     label = currentDay.format('MMM');
                 }
 
-                const dayTransactions = periodTransactions.filter(t => {
-                    const transactionDate = dayjs(t.date);
-                    return transactionDate.isAfter(currentDay.subtract(1, 'day')) &&
-                        transactionDate.isBefore(endDay.add(1, 'day'));
-                });
-
-                const dayIncome = dayTransactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
-                const dayExpense = dayTransactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+                const dayTotals = sumDailyTotalsBetween(currentDay, endDay);
 
                 trendData.push({
                     date: label,
-                    income: dayIncome,
-                    expense: dayExpense,
-                    net: dayIncome - dayExpense
+                    income: dayTotals.income,
+                    expense: dayTotals.expense,
+                    net: dayTotals.net
                 });
 
                 if (selectedPeriod === 'daily') {
@@ -301,24 +366,14 @@ export const buildReportData = ({
                 const monthStart = dateRange.start.month(i).startOf('month');
                 const monthEnd = monthStart.endOf('month');
 
-                const monthTransactions = periodTransactions.filter(t => {
-                    const td = dayjs(t.date);
-                    return td.isAfter(monthStart.subtract(1, 'day')) && td.isBefore(monthEnd.add(1, 'day'));
-                });
-
                 const monthCategories = expenseCategoryData
                     .slice(0, 5)
-                    .map(item => {
-                        const catTransactions = monthTransactions.filter(t =>
-                            t.type === 'expense' && t.categoryId === item.category.id
-                        );
-                        return {
+                    .map(item => ({
                             name: item.category.name,
-                            value: catTransactions.reduce((sum, t) => sum + t.amount, 0),
+                            value: sumCategoryExpensesBetween(item.category.id, monthStart, monthEnd),
                             color: item.category.color || theme.colors.expense.main,
                             icon: item.category.icon || 'pricetag-outline',
-                        };
-                    })
+                    }))
                     .filter(c => c.value > 0);
 
                 if (monthCategories.length > 0) {
@@ -337,24 +392,14 @@ export const buildReportData = ({
             while (weekStart.isBefore(dateRange.end)) {
                 const weekEnd = weekStart.add(6, 'day').isAfter(dateRange.end) ? dateRange.end : weekStart.add(6, 'day');
 
-                const weekTransactions = periodTransactions.filter(t => {
-                    const td = dayjs(t.date);
-                    return td.isAfter(weekStart.subtract(1, 'day')) && td.isBefore(weekEnd.add(1, 'day'));
-                });
-
                 const weekCategories = expenseCategoryData
                     .slice(0, 5)
-                    .map(item => {
-                        const catTransactions = weekTransactions.filter(t =>
-                            t.type === 'expense' && t.categoryId === item.category.id
-                        );
-                        return {
+                    .map(item => ({
                             name: item.category.name,
-                            value: catTransactions.reduce((sum, t) => sum + t.amount, 0),
+                            value: sumCategoryExpensesBetween(item.category.id, weekStart, weekEnd),
                             color: item.category.color || theme.colors.expense.main,
                             icon: item.category.icon || 'pricetag-outline',
-                        };
-                    })
+                    }))
                     .filter(c => c.value > 0);
 
                 if (weekCategories.length > 0) {
@@ -376,14 +421,12 @@ export const buildReportData = ({
 
         while (currentDay.isBefore(dateRange.end.add(1, 'day'))) {
             const dateStr = currentDay.format('YYYY-MM-DD');
-            const dayTransactions = expenseTransactions.filter(t =>
-                dayjs(t.date).format('YYYY-MM-DD') === dateStr
-            );
+            const dayTotal = dailyTotals.get(dateStr);
 
             heatmapData.push({
                 date: dateStr,
-                amount: dayTransactions.reduce((sum, t) => sum + t.amount, 0),
-                transactionCount: dayTransactions.length,
+                amount: dayTotal?.expense || 0,
+                transactionCount: dayTotal?.transactionCount || 0,
             });
 
             currentDay = currentDay.add(1, 'day');

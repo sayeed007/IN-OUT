@@ -2,12 +2,13 @@
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import * as RNFS from 'react-native-fs';
 import { DataManagementService } from './dataManagement';
+import { GOOGLE_SIGN_IN_CONFIG } from '../../utils/env';
 
 // Configure Google Sign-In
 GoogleSignin.configure({
-  webClientId: '1006490267671-n3lnjs2289d780c4f5kj1ilkrp4n87h3.apps.googleusercontent.com', // Web Client ID from Google Cloud Console
+  webClientId: GOOGLE_SIGN_IN_CONFIG.WEB_CLIENT_ID,
   offlineAccess: true,
-  scopes: ['https://www.googleapis.com/auth/drive.file'], // Access to files created by the app
+  scopes: GOOGLE_SIGN_IN_CONFIG.SCOPES,
 });
 
 export interface GoogleDriveFile {
@@ -155,7 +156,7 @@ export class GoogleDriveBackupService {
   /**
    * Upload backup to Google Drive
    */
-  static async uploadBackup(): Promise<{ success: boolean; fileId?: string; fileName?: string; error?: string }> {
+  static async uploadBackup(passphrase?: string): Promise<{ success: boolean; fileId?: string; fileName?: string; error?: string }> {
     try {
       // Check if signed in
       const isSignedIn = await this.isSignedIn();
@@ -164,7 +165,7 @@ export class GoogleDriveBackupService {
       }
 
       // Create backup file locally first
-      const backupResult = await DataManagementService.backupAllData();
+      const backupResult = await DataManagementService.backupAllData({ passphrase });
 
       // Get access token
       const accessToken = await this.getAccessToken();
@@ -327,7 +328,7 @@ export class GoogleDriveBackupService {
   /**
    * Download and restore backup from Google Drive
    */
-  static async restoreBackup(fileId: string): Promise<{ success: boolean; error?: string }> {
+  static async restoreBackup(fileId: string, passphrase?: string): Promise<{ success: boolean; error?: string }> {
     try {
       // Check if signed in
       const isSignedIn = await this.isSignedIn();
@@ -363,7 +364,7 @@ export class GoogleDriveBackupService {
       }
 
       const backupContent = await response.text();
-      const backupData = await DataManagementService.parseBackupContent(backupContent);
+      const backupData = await DataManagementService.parseBackupContent(backupContent, passphrase);
 
       await DataManagementService.restoreBackupData(backupData);
 
@@ -381,6 +382,11 @@ export class GoogleDriveBackupService {
         userMessage = 'Network error. Please check your internet connection.';
       } else if (error.message.includes('Invalid backup data structure')) {
         userMessage = 'Invalid backup file. The file may be corrupted or incompatible.';
+      } else if (
+        error.message.includes('integrity check') ||
+        error.message.includes('decrypted')
+      ) {
+        userMessage = 'Unable to decrypt backup. Check the backup passphrase and try again.';
       } else if (error.message) {
         userMessage = error.message;
       }

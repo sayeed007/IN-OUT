@@ -38,11 +38,11 @@ Last broad audit: 2026-05-05.
 | ID | Status | Area | Issue | Evidence | Done When |
 | --- | --- | --- | --- | --- | --- |
 | P1-001 | done | Tests | Jest could not parse ESM from `@react-navigation/native` and related dependencies. | Added Jest transform allowlist and test mocks in `jest.config.js`/`jest.setup.js`; app smoke test now unmounts cleanly. Verified `npx jest --runInBand` passes on 2026-05-05. | Jest config transforms/mocks RN navigation dependencies and baseline test passes. |
-| P1-002 | done | Tests | Critical business logic has very limited unit coverage. | Expanded storage tests for encrypted DB migration, PIN hash behavior, balance invariants, transfers via import, account delete guards, backup/restore, CSV import, reset, and budget filtering. Extracted report data builder and added report summary/budget/trend coverage. Verified `npx jest --runInBand` passes with 4 suites, 12 tests on 2026-05-05. | Tests cover balance invariants, transfers, budget period filtering, restore/import/reset, reports. |
-| P1-003 | todo | Reports | Reports call `useGetTransactionsQuery({})`; local query defaults to 1000 rows. | `ReportsScreen.tsx`, `localBaseQuery.ts`. | Reports operate on complete requested period data or a paginated/aggregated query. |
-| P1-004 | todo | Performance | Reports and dashboard repeatedly scan arrays; not ready for large histories. | `useReportData.ts`, dashboard calculations. | Aggregation is indexed/memoized or moved to a local DB query layer; large-history test exists. |
-| P1-005 | todo | Export | File export to public Downloads may fail on modern Android without SAF/MediaStore handling. | `dataManagement.ts`, report `ExportButtons.tsx`. | Android and iOS export flows are tested on current OS versions. |
-| P1-006 | todo | Google setup | Cloud backup docs/config disagree with the repo; `google-services.json` is not present and old keystore is missing. | `docs/CLOUD_BACKUP_SETUP.md`, `android/app`. | Docs match current setup; Android/iOS Google Sign-In works on device. |
+| P1-002 | done | Tests | Critical business logic has very limited unit coverage. | Expanded storage tests for encrypted DB migration, PIN hash behavior, balance invariants, transfers via import, account delete guards, backup/restore, CSV import, reset, and budget filtering. Extracted report data builder and added report summary/budget/trend coverage. Verified `npx jest --runInBand` passes with 4 suites, 14 tests on 2026-05-05. | Tests cover balance invariants, transfers, budget period filtering, restore/import/reset, reports. |
+| P1-003 | done | Reports | Reports call `useGetTransactionsQuery({})`; local query defaults to 1000 rows. | `ReportsScreen` now queries the selected report range with `APP_CONFIG.LARGE_TRANSACTION_QUERY_LIMIT`; dashboard range queries use the same explicit limit. Added local query regression coverage for 1500 transactions on 2026-05-05. | Reports operate on complete requested period data or a paginated/aggregated query. |
+| P1-004 | done | Performance | Reports and dashboard repeatedly scan arrays; not ready for large histories. | Report and dashboard summaries now aggregate transactions in one pass with indexed category/day maps. Added 5000-transaction report builder coverage on 2026-05-05. | Aggregation is indexed/memoized or moved to a local DB query layer; large-history test exists. |
+| P1-005 | done | Export | File export to public Downloads may fail on modern Android without SAF/MediaStore handling. | Local CSV/report/backup exports now write to the app document directory and hand off through the OS share sheet instead of writing directly to public Downloads. Tests assert backup files are not written to `DownloadDirectoryPath`. Device smoke testing remains in P2-005. | Android and iOS export flows are tested on current OS versions. |
+| P1-006 | done | Google setup | Cloud backup docs/config disagree with the repo; `google-services.json` is not present and old keystore is missing. | Centralized Google Sign-In web client/scopes in `GOOGLE_SIGN_IN_CONFIG`, refreshed `CLOUD_BACKUP_SETUP.md`, documented that Firebase `google-services.json` is not required for the current Drive API flow, and verified debug signing with the existing `debug.keystore` on 2026-05-05. Device OAuth smoke testing remains in P2-006. | Docs match current setup; Android/iOS Google Sign-In works on device. |
 | P1-007 | todo | iOS release | Bundle ID is still RN template style; Google URL scheme appears missing; location description is empty. | `ios/in_out.xcodeproj/project.pbxproj`, `ios/in_out/Info.plist`. | Final bundle ID, URL schemes, permissions, orientation, privacy manifest are release-ready. |
 | P1-008 | todo | Branding | App names are still `in_out` in app config/native resources. | `app.json`, Android strings, iOS Info.plist. | Final display name and package/bundle naming are consistent. |
 | P1-009 | todo | Transactions | Transaction list edit passes `editTransaction` to Add screen, but Add screen ignores it. | `TransactionListScreen.tsx`, `AddTransactionScreen.tsx`. | Edit action opens a real edit flow or is removed from the list. |
@@ -52,7 +52,7 @@ Last broad audit: 2026-05-05.
 | P1-013 | todo | Onboarding | Onboarding initializes DB before completion; currency/seed can become inconsistent if user exits or changes choices. | `AccountSetupStep.tsx`, `appInitialization.ts`. | Onboarding is transactional or restart-safe. |
 | P1-014 | todo | Docs | README and docs previously claimed incomplete features. | README history, docs folder. | Docs index identifies current vs historical docs; user-facing claims match actual app. |
 | P1-015 | todo | Dependencies | `npm audit` reports 14 vulnerabilities. | `npm audit`. | Production dependency audit is clean or documented with accepted dev-only risks. |
-| P1-016 | todo | Security | Encryption secrets are generated and stored locally; backups are encrypted but not portable across reinstall/device unless the same local secret is present. | `appSecurity.ts`, `databaseEncryption.ts`, backup restore flow. | Move DB key storage to native secure storage/keychain and add a user-owned backup passphrase or key export/recovery flow. |
+| P1-016 | done | Security | Encryption secrets are generated and stored locally; backups are encrypted but not portable across reinstall/device unless the same local secret is present. | Added `react-native-keychain` storage for generated DB/backup secrets with AsyncStorage legacy migration fallback. Manual local/Drive backups now require a user passphrase for portable restore; auto Drive backup stores that passphrase in keychain. Added wrong-passphrase and app-private export path tests on 2026-05-05. | Move DB key storage to native secure storage/keychain and add a user-owned backup passphrase or key export/recovery flow. |
 
 ## P2 - Product Polish
 
@@ -62,6 +62,8 @@ Last broad audit: 2026-05-05.
 | P2-002 | todo | Accessibility | Accessibility labels, focus order, dynamic text, and contrast need review. | UI components/screens. | Core flows pass manual accessibility checklist. |
 | P2-003 | todo | Visual QA | Landscape/tablet support is declared in iOS but not verified. | `Info.plist`. | Supported orientations/devices are intentional and tested. |
 | P2-004 | todo | Store assets | Screenshots, app icon, splash, privacy policy, and store descriptions need final production pass. | Native assets/docs. | Store asset checklist complete. |
+| P2-005 | todo | Device QA | Export/share flows now avoid public Downloads writes but still need real Android/iOS smoke testing. | `dataManagement.ts`, `ExportButtons.tsx`, `BackupSettings.tsx`. | On current Android and iOS devices, CSV/report/backup export can be shared/saved and reopened from the chosen destination. |
+| P2-006 | todo | Device QA | Google Drive setup docs/config now match the repo, but real OAuth/upload/restore still needs final device verification. | `googleDriveBackup.ts`, `docs/CLOUD_BACKUP_SETUP.md`, Android signing config. | Android and iOS sign in, upload passphrase-protected backup, list files, restore with passphrase, and handle wrong passphrase correctly. |
 
 ## Current Verification Snapshot
 
@@ -71,7 +73,7 @@ Run on 2026-05-05:
 npm ci                         passed
 npm run ts                     passed
 npm run lint                   passed with Baseline freshness warning
-npx jest --runInBand           passed; 4 test suites, 12 tests
+npx jest --runInBand           passed; 4 test suites, 14 tests
 android validateSigningDebug   passed
 npm audit                      14 vulnerabilities
 ```
@@ -81,6 +83,6 @@ passes without reporting an open handle.
 
 ## Suggested Fix Order
 
-1. P1-003 and P1-004 so reports do not silently cap or slow down on large histories.
-2. P1-016 so encryption keys and backup restore work across real release scenarios.
-3. P1 native release, docs, dependencies, exports, currency, and transaction UX cleanup.
+1. P1-007 and P1-008 for final iOS/native identity and branding.
+2. P1-009 through P1-011 for transaction-row actions and picker correctness.
+3. P1-012, P1-013, P1-015, plus P2 device QA before store submission.

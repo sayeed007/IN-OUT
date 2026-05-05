@@ -22,7 +22,13 @@ export const APP_CONFIG = {
   BUDGET_ALERT_THRESHOLDS: [0.8, 1.0], // 80%, 100%
   MAX_TAGS_PER_TRANSACTION: 10,
   TRANSACTION_PAGINATION_SIZE: 50,
+  LARGE_TRANSACTION_QUERY_LIMIT: 100000,
   CHART_COLORS_COUNT: 10,
+};
+
+export const GOOGLE_SIGN_IN_CONFIG = {
+  WEB_CLIENT_ID: '1006490267671-n3lnjs2289d780c4f5kj1ilkrp4n87h3.apps.googleusercontent.com',
+  SCOPES: ['https://www.googleapis.com/auth/drive.file'],
 };
 
 // Storage Keys

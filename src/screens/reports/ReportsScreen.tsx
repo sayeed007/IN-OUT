@@ -26,6 +26,7 @@ import { ReportCharts } from './components/ReportCharts';
 import { useReportData } from './hooks/useReportData';
 import BottomSpacing from '../../components/ui/BottomSpacing';
 import { getCustomPeriodStart, getCustomPeriodEnd, formatPeriodLabel } from '../../utils/helpers/dateUtils';
+import { APP_CONFIG } from '../../utils/env';
 
 
 export const ReportsScreen: React.FC = () => {
@@ -42,11 +43,6 @@ export const ReportsScreen: React.FC = () => {
         items: [],
         isAddingNew: false,
     });
-
-    // Data queries
-    const { data: transactions = [], isLoading, refetch: refetchTransactions } = useGetTransactionsQuery({});
-    const { data: categories = [] } = useGetCategoriesQuery();
-    const { data: budgets = [] } = useGetBudgetsQuery({});
 
     // Calculate date ranges based on selected period
     const dateRange = useMemo(() => {
@@ -91,7 +87,18 @@ export const ReportsScreen: React.FC = () => {
         }
 
         return { start, end, label };
-    }, [selectedPeriod, currentDate.valueOf(), customPeriod]);
+    }, [selectedPeriod, currentDate.valueOf(), customPeriod, periodStartDay]);
+
+    const transactionQueryParams = useMemo(() => ({
+        start: dateRange.start.toISOString(),
+        end: dateRange.end.toISOString(),
+        limit: APP_CONFIG.LARGE_TRANSACTION_QUERY_LIMIT,
+    }), [dateRange.start.valueOf(), dateRange.end.valueOf()]);
+
+    // Data queries
+    const { data: transactions = [], isLoading, refetch: refetchTransactions } = useGetTransactionsQuery(transactionQueryParams);
+    const { data: categories = [] } = useGetCategoriesQuery();
+    const { data: budgets = [] } = useGetBudgetsQuery({});
 
     // Filter transactions for the selected period
     const periodTransactions = useMemo(() => {

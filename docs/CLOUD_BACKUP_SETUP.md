@@ -1,13 +1,15 @@
 # Google Drive Backup Status
 
-Current status: encrypted backup upload/restore is implemented, but native
-Google setup and backup key recovery still need production verification.
+Current status: encrypted backup upload/restore is implemented with
+passphrase-protected portable backups. Native Google OAuth still needs final
+device verification.
 
 The app contains Google Sign-In and Drive backup code in:
 
 - `src/services/storage/googleDriveBackup.ts`
 - `src/screens/settings/components/CloudBackupSettings.tsx`
 - `src/services/storage/scheduledBackup.ts`
+- `src/services/security/appSecurity.ts`
 
 Before relying on this feature, verify it on a real Android device and a real
 iOS device. The previous version of this doc claimed setup was complete, but
@@ -15,27 +17,29 @@ the current repo does not support that claim.
 
 ## Current Findings
 
-- `googleDriveBackup.ts` configures Google Sign-In with a hard-coded web client
-  ID and Drive file scope.
-- The repo does not currently show `android/app/google-services.json`.
+- Google Sign-In uses `GOOGLE_SIGN_IN_CONFIG` from `src/utils/env.ts` for the
+  web client ID and Drive file scope.
+- The current Drive API flow does not use Firebase, so
+  `android/app/google-services.json` is not required by this repo.
 - Android debug signing now validates with `debug.keystore`.
 - Release signing still requires secure `INOUT_RELEASE_*` Gradle properties or
   environment variables.
 - Google Drive backups use encrypted JSON produced by
   `DataManagementService.backupAllData`.
+- Manual local and Drive backups use a user passphrase so the backup can be
+  restored after reinstall or on another device.
+- Automatic Drive backups require a saved backup passphrase stored in the native
+  keychain/keystore through `react-native-keychain`.
 - Backup/restore now routes through the shared local database service and
   preserves extended database collections such as attachments, recurring rules,
   and transaction templates.
 - Restore accepts encrypted backups and legacy plaintext backup JSON.
-- The current backup encryption secret is generated locally. A reinstall or new
-  device cannot restore encrypted backups unless a key export/passphrase flow is
-  added.
 
 ## Production Risks
 
 | Risk | Impact |
 | --- | --- |
-| Backup key portability | Encrypted Drive backups are not yet portable across reinstall/device without a recovery/key export flow. |
+| Forgotten backup passphrase | Passphrase-protected backups cannot be recovered if the user forgets the passphrase. |
 | Restore validation gaps | Restore has basic shape validation; migration/version compatibility still needs stronger tests for old backups. |
 | Stale setup docs | Google/Firebase console setup may not match current package/signing config. |
 | Missing iOS URL scheme | Google Sign-In may fail on iOS until URL schemes are configured. |
@@ -43,7 +47,8 @@ the current repo does not support that claim.
 ## Required Before Release
 
 1. Fix Android signing/build configuration.
-2. Add a user-owned backup passphrase or key export/recovery flow.
+2. Confirm the final Google OAuth clients for Android and iOS with release
+   package/bundle IDs and signing fingerprints.
 3. Add stronger migration handling for old backup versions.
 4. Add restore tests for valid backup, old backup, invalid backup, and cancelled
    restore.
@@ -75,9 +80,10 @@ npm run ios
 Feature checks:
 
 - Sign in with Google.
-- Upload an encrypted backup.
+- Upload a passphrase-protected encrypted backup.
 - List app-created backups.
-- Restore a backup.
+- Restore a backup with the correct passphrase.
+- Confirm wrong passphrase is rejected with a clear error.
 - Restart the app and verify restored data is still visible.
 - Add a transaction after restore and verify it does not overwrite restored data.
 - Sign out and sign in again.
@@ -86,5 +92,5 @@ Feature checks:
 
 Google Drive uploads are no longer plaintext JSON. Store disclosures and the
 privacy policy still need to say that encrypted financial backups can be stored
-in the user's Google Drive, and that recovery depends on the app's final backup
-key/passphrase design.
+in the user's Google Drive and that recovery depends on the user's backup
+passphrase.

@@ -4,6 +4,7 @@ import { AppState, AppStateStatus } from 'react-native';
 import { STORAGE_KEYS } from '../../utils/env';
 import { GoogleDriveBackupService } from './googleDriveBackup';
 import { showToast } from '../../utils/helpers/toast';
+import { AppSecurityService } from '../security/appSecurity';
 
 export type BackupFrequency = 'daily' | 'weekly' | 'monthly';
 export type BackupMethod = 'google-drive' | 'email' | 'both';
@@ -218,13 +219,18 @@ export class ScheduledBackupService {
       // Backup to Google Drive
       const isSignedIn = await GoogleDriveBackupService.isSignedIn();
       if (isSignedIn) {
-        const result = await GoogleDriveBackupService.uploadBackup();
-        if (result.success) {
-          backupSuccess = true;
-          console.log('[ScheduledBackup] Google Drive backup successful');
+        const backupPassphrase = await AppSecurityService.getBackupPassphrase();
+        if (!backupPassphrase) {
+          errors.push('Google Drive: Backup passphrase is not configured');
         } else {
-          errors.push(`Google Drive: ${result.error}`);
-          console.error('[ScheduledBackup] Google Drive backup failed:', result.error);
+          const result = await GoogleDriveBackupService.uploadBackup(backupPassphrase);
+          if (result.success) {
+            backupSuccess = true;
+            console.log('[ScheduledBackup] Google Drive backup successful');
+          } else {
+            errors.push(`Google Drive: ${result.error}`);
+            console.error('[ScheduledBackup] Google Drive backup failed:', result.error);
+          }
         }
       } else {
         errors.push('Google Drive: Not signed in');
@@ -316,6 +322,13 @@ export class ScheduledBackupService {
   ): Promise<{ success: boolean; error?: string }> {
     try {
       const settings = await this.getSettings();
+      const backupPassphrase = await AppSecurityService.getBackupPassphrase();
+      if (!backupPassphrase) {
+        return {
+          success: false,
+          error: 'Set a backup passphrase before enabling automatic backups',
+        };
+      }
 
       // Validate Google Drive is signed in
       const isSignedIn = await GoogleDriveBackupService.isSignedIn();

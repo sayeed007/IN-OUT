@@ -1,7 +1,6 @@
 import * as RNFS from 'react-native-fs';
 import Share from 'react-native-share';
 import * as DocumentPicker from '@react-native-documents/picker';
-import { Platform } from 'react-native';
 import type { Account, Category, Transaction, Budget, TransactionType } from '../../types/global';
 import { appDatabaseStore, DATABASE_VERSION, type AppDatabase } from './database';
 import { parseBackupFromImport, serializeBackupForExport } from './databaseEncryption';
@@ -20,6 +19,10 @@ type AppData = AppDatabase & {
     totalRecords: number;
   } & BackupMetadata;
 };
+
+interface BackupOptions {
+  passphrase?: string;
+}
 
 interface CsvImportParseResult {
   transactions: Transaction[];
@@ -66,10 +69,7 @@ export class DataManagementService {
       // For now, let's just export transactions as it's the most important data
       const transactionsCSV = this.convertTransactionsToCSV(data.transactions);
 
-      // Use Downloads directory on Android, Documents on iOS
-      const exportPath = Platform.OS === 'android'
-        ? RNFS.DownloadDirectoryPath
-        : RNFS.DocumentDirectoryPath;
+      const exportPath = RNFS.DocumentDirectoryPath;
 
       const fileName = `transactions_export_${exportDate}.csv`;
       const filePath = `${exportPath}/${fileName}`;
@@ -192,7 +192,7 @@ export class DataManagementService {
   /**
    * Create a complete backup of all app data
    */
-  static async backupAllData(): Promise<{ filePath: string; fileName: string }> {
+  static async backupAllData(options: BackupOptions = {}): Promise<{ filePath: string; fileName: string }> {
     try {
       const data = await this.getAllAppData();
       const backupData = {
@@ -204,14 +204,11 @@ export class DataManagementService {
         },
       };
 
-      const backupJson = await serializeBackupForExport(backupData);
+      const backupJson = await serializeBackupForExport(backupData, options.passphrase);
       const backupDate = new Date().toISOString().split('T')[0];
       const fileName = `financial_backup_${backupDate}.json`;
 
-      // Use Downloads directory on Android, Documents on iOS  
-      const backupPath = Platform.OS === 'android'
-        ? RNFS.DownloadDirectoryPath
-        : RNFS.DocumentDirectoryPath;
+      const backupPath = RNFS.DocumentDirectoryPath;
 
       const filePath = `${backupPath}/${fileName}`;
 
@@ -273,7 +270,7 @@ export class DataManagementService {
   /**
    * Restore data from backup file
    */
-  static async restoreFromBackup(): Promise<boolean> {
+  static async restoreFromBackup(options: BackupOptions = {}): Promise<boolean> {
     try {
       const result = await DocumentPicker.pick({
         type: [DocumentPicker.types.json],
@@ -282,7 +279,7 @@ export class DataManagementService {
 
       const file = result[0];
       const backupContent = await RNFS.readFile(file.uri, 'utf8');
-      const backupData = await this.parseBackupContent(backupContent);
+      const backupData = await this.parseBackupContent(backupContent, options.passphrase);
 
       // Validate backup data structure
       if (!this.validateBackupData(backupData)) {
@@ -574,8 +571,11 @@ export class DataManagementService {
     );
   }
 
-  static async parseBackupContent(backupContent: string): Promise<AppData> {
-    const backupData = await parseBackupFromImport(backupContent);
+  static async parseBackupContent(
+    backupContent: string,
+    passphrase?: string
+  ): Promise<AppData> {
+    const backupData = await parseBackupFromImport(backupContent, passphrase);
 
     if (!this.validateBackupData(backupData)) {
       throw new Error('Invalid backup data structure');

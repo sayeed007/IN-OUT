@@ -15,6 +15,7 @@ const runQuery = (args: string) =>
 describe('database storage service', () => {
   beforeEach(async () => {
     await AsyncStorage.clear();
+    await AppSecurityService.clearGeneratedSecrets();
     appDatabaseStore.clearCache();
     jest.clearAllMocks();
   });
@@ -253,13 +254,17 @@ describe('database storage service', () => {
     };
 
     await appDatabaseStore.save(database as any);
-    await DataManagementService.backupAllData();
+    await DataManagementService.backupAllData({ passphrase: 'portable-secret' });
 
+    const backupPath = (RNFS.writeFile as jest.Mock).mock.calls[0][0];
     const backupJson = (RNFS.writeFile as jest.Mock).mock.calls[0][1];
+    expect(backupPath).toContain('/tmp/financial_backup_');
+    expect(backupPath).not.toContain('/downloads/');
     expect(isEncryptedStorageContent(backupJson)).toBe(true);
     expect(backupJson).not.toContain('attachment-1');
+    await expect(DataManagementService.parseBackupContent(backupJson)).rejects.toThrow();
 
-    const backup = await DataManagementService.parseBackupContent(backupJson);
+    const backup = await DataManagementService.parseBackupContent(backupJson, 'portable-secret');
 
     expect(backup.attachments).toEqual(database.attachments);
     expect(backup.recurringRules).toEqual(database.recurringRules);

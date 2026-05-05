@@ -19,6 +19,7 @@ import { SpacerVertical } from '../../components/ui/Spacer';
 import { useGetAccountsQuery, useGetBudgetsQuery, useGetCategoriesQuery, useGetTransactionsQuery } from '../../state/api';
 import { RootState } from '../../state/store';
 import { getCurrentPeriodId, getCustomPeriodStart, getCustomPeriodEnd } from '../../utils/helpers/dateUtils';
+import { APP_CONFIG } from '../../utils/env';
 import AccountOverview from './components/AccountOverview';
 import { BalanceOverview } from './components/BalanceOverview';
 import CategoryBreakdown from './components/CategoryBreakdown';
@@ -50,7 +51,11 @@ export const DashboardScreen: React.FC = () => {
         data: transactions = [],
         isLoading: loadingTransactions,
         refetch: refetchTransactions
-    } = useGetTransactionsQuery({ start: startDate, end: endDate });
+    } = useGetTransactionsQuery({
+        start: startDate,
+        end: endDate,
+        limit: APP_CONFIG.LARGE_TRANSACTION_QUERY_LIMIT,
+    });
 
     const {
         data: accounts = [],
@@ -77,98 +82,85 @@ export const DashboardScreen: React.FC = () => {
             .reduce((sum, account) => sum + account.openingBalance, 0);
     }, [accounts]);
 
-    // Calculate KPIs for selected month
-    const kpis = useMemo(() => {
-        const income = transactions
-            .filter(t => t.type === 'income')
-            .reduce((sum, t) => sum + t.amount, 0);
+    const dashboardData = useMemo(() => {
+        let income = 0;
+        let expense = 0;
+        const incomeCategories: Record<string, number> = {};
+        const expenseCategories: Record<string, number> = {};
+        const dailyData: { [key: string]: { income: number; expense: number } } = {};
+        const periodStart = dayjs(startDate);
+        const periodEnd = dayjs(endDate);
+        const daysInPeriod = periodEnd.diff(periodStart, 'day') + 1;
 
-        const expense = transactions
-            .filter(t => t.type === 'expense')
-            .reduce((sum, t) => sum + t.amount, 0);
+        transactions.forEach(transaction => {
+            const transactionDate = dayjs(transaction.date).format('YYYY-MM-DD');
+            if (!dailyData[transactionDate]) {
+                dailyData[transactionDate] = { income: 0, expense: 0 };
+            }
+
+            if (transaction.type === 'income') {
+                income += transaction.amount;
+                dailyData[transactionDate].income += transaction.amount;
+                if (transaction.categoryId) {
+                    incomeCategories[transaction.categoryId] =
+                        (incomeCategories[transaction.categoryId] || 0) + transaction.amount;
+                }
+                return;
+            }
+
+            if (transaction.type === 'expense') {
+                expense += transaction.amount;
+                dailyData[transactionDate].expense += transaction.amount;
+                if (transaction.categoryId) {
+                    expenseCategories[transaction.categoryId] =
+                        (expenseCategories[transaction.categoryId] || 0) + transaction.amount;
+                }
+            }
+        });
 
         const totalBudget = budgets.reduce((sum, b) => sum + b.amount, 0);
         const budgetUsed = expense;
         const budgetPercentage = totalBudget > 0 ? (budgetUsed / totalBudget) * 100 : 0;
 
+        const chartData = Array.from({ length: Math.min(daysInPeriod, 30) }, (_, i) => {
+            const currentDay = periodStart.add(i, 'day');
+            const dayKey = currentDay.format('YYYY-MM-DD');
+            const data = dailyData[dayKey] || { income: 0, expense: 0 };
+
+            return {
+                month: currentDay.format('D'),
+                fullMonth: dayKey,
+                income: data.income,
+                expense: data.expense,
+            };
+        });
+
+        const incomeCategoryData = Object.entries(incomeCategories)
+            .map(([categoryId, amount]) => ({ categoryId, amount, type: 'income' as const }))
+            .sort((a, b) => b.amount - a.amount)
+            .slice(0, 3);
+
+        const expenseCategoryData = Object.entries(expenseCategories)
+            .map(([categoryId, amount]) => ({ categoryId, amount, type: 'expense' as const }))
+            .sort((a, b) => b.amount - a.amount)
+            .slice(0, 3);
+
         return {
+            kpis: {
             income,
             expense,
             net: income - expense,
             budgetUsed,
             totalBudget,
             budgetPercentage,
+            },
+            chartData,
+            categoryData: {
+                income: incomeCategoryData,
+                expense: expenseCategoryData,
+            },
         };
-    }, [transactions, budgets]);
-
-    // Get daily breakdown for the selected period
-    const chartData = useMemo(() => {
-        const periodStart = dayjs(startDate);
-        const periodEnd = dayjs(endDate);
-        const daysInPeriod = periodEnd.diff(periodStart, 'day') + 1;
-
-        // Group transactions by date
-        const dailyData: { [key: string]: { income: number; expense: number } } = {};
-
-        transactions.forEach(transaction => {
-            const transactionDate = dayjs(transaction.date).format('YYYY-MM-DD');
-
-            if (!dailyData[transactionDate]) {
-                dailyData[transactionDate] = { income: 0, expense: 0 };
-            }
-
-            if (transaction.type === 'income') {
-                dailyData[transactionDate].income += transaction.amount;
-            } else if (transaction.type === 'expense') {
-                dailyData[transactionDate].expense += transaction.amount;
-            }
-        });
-
-        // Create array for each day of the period (limit to 30 days for display)
-        return Array.from({ length: Math.min(daysInPeriod, 30) }, (_, i) => {
-            const currentDay = periodStart.add(i, 'day');
-            const dayKey = currentDay.format('YYYY-MM-DD');
-            const data = dailyData[dayKey] || { income: 0, expense: 0 };
-
-            return {
-                month: currentDay.format('D'), // Day number for display
-                fullMonth: dayKey,
-                income: data.income,
-                expense: data.expense,
-            };
-        });
-    }, [transactions, startDate, endDate]);
-
-    // Category breakdown separated by income and expense
-    const categoryData = useMemo(() => {
-        const incomeCategories = transactions
-            .filter(t => t.type === 'income' && t.categoryId)
-            .reduce((acc, t) => {
-                const categoryId = t.categoryId!;
-                acc[categoryId] = (acc[categoryId] || 0) + t.amount;
-                return acc;
-            }, {} as Record<string, number>);
-
-        const expenseCategories = transactions
-            .filter(t => t.type === 'expense' && t.categoryId)
-            .reduce((acc, t) => {
-                const categoryId = t.categoryId!;
-                acc[categoryId] = (acc[categoryId] || 0) + t.amount;
-                return acc;
-            }, {} as Record<string, number>);
-
-        const income = Object.entries(incomeCategories)
-            .map(([categoryId, amount]) => ({ categoryId, amount, type: 'income' as const }))
-            .sort((a, b) => b.amount - a.amount)
-            .slice(0, 3);
-
-        const expense = Object.entries(expenseCategories)
-            .map(([categoryId, amount]) => ({ categoryId, amount, type: 'expense' as const }))
-            .sort((a, b) => b.amount - a.amount)
-            .slice(0, 3);
-
-        return { income, expense };
-    }, [transactions]);
+    }, [transactions, budgets, startDate, endDate]);
 
 
     const handleRefresh = async () => {
@@ -240,9 +232,9 @@ export const DashboardScreen: React.FC = () => {
                 {/* Balance Overview - 2x2 Grid: Total, Net, Income, Expense */}
                 <BalanceOverview
                     totalBalance={totalBalance}
-                    net={kpis.net}
-                    income={kpis.income}
-                    expense={kpis.expense}
+                    net={dashboardData.kpis.net}
+                    income={dashboardData.kpis.income}
+                    expense={dashboardData.kpis.expense}
                     onIncomePress={() => navigation.navigate('Transactions', { filter: { type: 'income' } })}
                     onExpensePress={() => navigation.navigate('Transactions', { filter: { type: 'expense' } })}
                 />
@@ -254,12 +246,12 @@ export const DashboardScreen: React.FC = () => {
                 {transactions.length > 0 ? (
                     <>
                         {/* Income vs Expense Trend */}
-                        <TrendChart trendData={chartData} />
+                        <TrendChart trendData={dashboardData.chartData} />
 
                         {/* Account Overview & Category Breakdown Row */}
                         <View style={styles.row}>
                             <AccountOverview accounts={accounts} />
-                            <CategoryBreakdown categoryData={categoryData} categories={categories} />
+                            <CategoryBreakdown categoryData={dashboardData.categoryData} categories={categories} />
                         </View>
                     </>
 

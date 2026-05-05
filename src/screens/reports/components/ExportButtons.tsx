@@ -2,7 +2,6 @@ import dayjs from 'dayjs';
 import React, { useState } from 'react';
 import {
     Dimensions,
-    Platform,
     StyleSheet,
     Text,
     TouchableOpacity,
@@ -90,10 +89,7 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
             const timestamp = dayjs().format('YYYY-MM-DD_HH-mm-ss');
             const fileName = `financial_report_${dateRange.label.replace(/[/\\?%*:|"<>]/g, '_')}_${timestamp}.csv`;
 
-            // Use Downloads directory on Android, Documents on iOS
-            const exportPath = Platform.OS === 'android'
-                ? RNFS.DownloadDirectoryPath
-                : RNFS.DocumentDirectoryPath;
+            const exportPath = RNFS.DocumentDirectoryPath;
 
             const filePath = `${exportPath}/${fileName}`;
 
@@ -148,7 +144,7 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
             // All transactions section
             csvContent += `ALL TRANSACTIONS\n`;
             csvContent += `Date,Type,Amount,Category,Description,Account\n`;
-            periodTransactions
+            [...periodTransactions]
                 .sort((a, b) => dayjs(b.date).valueOf() - dayjs(a.date).valueOf())
                 .forEach(transaction => {
                     const category = categories.find(cat => cat.id === transaction.categoryId)?.name || 'Unknown';
@@ -230,7 +226,7 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
                 setModal({
                     type: 'alert',
                     title: 'Share Cancelled',
-                    message: `File export completed successfully. You can find your exported file in the ${Platform.OS === 'android' ? 'Downloads' : 'Files'} folder.`,
+                    message: `File export completed successfully. Use the share sheet to save it to Files, Drive, or another app.`,
                     alertType: 'info',
                 });
             } else {
@@ -258,7 +254,7 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
                         setModal({
                             type: 'alert',
                             title: 'Share Failed',
-                            message: `File was exported successfully, but sharing failed. You can find your file in the ${Platform.OS === 'android' ? 'Downloads' : 'Files'} folder.`,
+                            message: `File was generated successfully, but sharing failed. Try exporting again and choose a destination from the share sheet.`,
                             alertType: 'warning',
                         });
                     }
@@ -267,7 +263,7 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
                     setModal({
                         type: 'alert',
                         title: 'Share Failed',
-                        message: `HTML report was exported successfully, but sharing failed. You can find your file in the ${Platform.OS === 'android' ? 'Downloads' : 'Files'} folder.`,
+                        message: `HTML report was generated successfully, but sharing failed. Try exporting again and choose a destination from the share sheet.`,
                         alertType: 'warning',
                     });
                 }
@@ -282,10 +278,7 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
             const timestamp = dayjs().format('YYYY-MM-DD_HH-mm-ss');
             const fileName = `financial_report_${dateRange.label.replace(/[/\\?%*:|"<>]/g, '_')}_${timestamp}.html`;
 
-            // Use Downloads directory on Android, Documents on iOS
-            const exportPath = Platform.OS === 'android'
-                ? RNFS.DownloadDirectoryPath
-                : RNFS.DocumentDirectoryPath;
+            const exportPath = RNFS.DocumentDirectoryPath;
 
             const filePath = `${exportPath}/${fileName}`;
 
@@ -588,7 +581,7 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
             setModal({
                 type: 'alert',
                 title: 'Export Completed',
-                message: `${fileType.toUpperCase()} file exported successfully to your device. You can find it in your ${Platform.OS === 'android' ? 'Downloads' : 'Files'} folder.`,
+                message: `${fileType.toUpperCase()} file generated successfully. Use the share sheet to save it to Files, Drive, or another app.`,
                 alertType: 'success',
             });
         } else {

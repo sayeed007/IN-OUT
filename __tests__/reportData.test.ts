@@ -104,4 +104,42 @@ describe('report data builder', () => {
       { date: 'May 1', income: 1000, expense: 300, net: 700 },
     ]);
   });
+
+  it('aggregates large histories without dropping transactions', () => {
+    const categories = [
+      category('salary', 'Salary', 'income'),
+      category('food', 'Food', 'expense'),
+    ];
+    const transactions = Array.from({ length: 5000 }, (_, index) =>
+      transaction(
+        `txn-${index}`,
+        index % 2 === 0 ? 'income' : 'expense',
+        1,
+        `2026-05-${String((index % 28) + 1).padStart(2, '0')}T10:00:00.000Z`,
+        index % 2 === 0 ? 'salary' : 'food'
+      )
+    );
+
+    const report = buildReportData({
+      periodTransactions: transactions,
+      categories,
+      dateRange: {
+        start: dayjs('2026-05-01'),
+        end: dayjs('2026-05-31'),
+        label: 'May 2026',
+      },
+      selectedPeriod: 'monthly',
+      customPeriod: {
+        comparisonType: 'dates',
+        items: [],
+        isAddingNew: false,
+      },
+      transactions,
+      budgets: [],
+    }, lightTheme);
+
+    expect(report.totals).toEqual({ income: 2500, expense: 2500, net: 0 });
+    expect(report.transactionCounts.total).toBe(5000);
+    expect(report.heatmapData.reduce((sum, item) => sum + item.transactionCount, 0)).toBe(5000);
+  });
 });

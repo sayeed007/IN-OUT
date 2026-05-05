@@ -6,8 +6,16 @@ import { useTheme } from '../../../app/providers/ThemeProvider';
 import AlertModal from '../../../components/modals/AlertModal';
 import ConfirmationModal from '../../../components/modals/ConfirmationModal';
 import Card from '../../../components/ui/Card';
-import { GoogleDriveBackupService, GoogleDriveFile } from '../../../services/storage/googleDriveBackup';
-import { ScheduledBackupService, BackupFrequency } from '../../../services/storage/scheduledBackup';
+import Input from '../../../components/ui/Input';
+import {
+  GoogleDriveBackupService,
+  GoogleDriveFile,
+} from '../../../services/storage/googleDriveBackup';
+import {
+  ScheduledBackupService,
+  BackupFrequency,
+} from '../../../services/storage/scheduledBackup';
+import { AppSecurityService } from '../../../services/security/appSecurity';
 import { Spacing } from '../../../theme';
 import SettingItem from './SettingItem';
 
@@ -38,11 +46,22 @@ const CloudBackupSettings: React.FC = () => {
   const [userEmail, setUserEmail] = useState('');
   const [backupFiles, setBackupFiles] = useState<BackupFile[]>([]);
   const [autoBackupEnabled, setAutoBackupEnabled] = useState(false);
-  const [backupFrequency, setBackupFrequency] = useState<BackupFrequency>('weekly');
+  const [backupFrequency, setBackupFrequency] =
+    useState<BackupFrequency>('weekly');
   const [nextBackupDate, setNextBackupDate] = useState<Date | null>(null);
   const [lastBackupDate, setLastBackupDate] = useState<string | undefined>();
   const [lastError, setLastError] = useState<string | undefined>();
   const [lastErrorDate, setLastErrorDate] = useState<string | undefined>();
+  const [passphraseAction, setPassphraseAction] = useState<
+    'backup' | 'restore' | 'auto' | null
+  >(null);
+  const [backupPassphrase, setBackupPassphrase] = useState('');
+  const [confirmBackupPassphrase, setConfirmBackupPassphrase] = useState('');
+  const [passphraseError, setPassphraseError] = useState('');
+  const [restoreTarget, setRestoreTarget] = useState<{
+    fileId: string;
+    fileName: string;
+  } | null>(null);
   const [modal, setModal] = useState<ModalState>({
     type: null,
     title: '',
@@ -170,6 +189,10 @@ const CloudBackupSettings: React.FC = () => {
       color: '#FFFFFF',
       fontWeight: '600',
     },
+    passphraseFields: {
+      width: '100%',
+      marginBottom: Spacing.sm,
+    },
   });
 
   useEffect(() => {
@@ -191,7 +214,9 @@ const CloudBackupSettings: React.FC = () => {
 
         // Load scheduled backup settings
         const scheduledSettings = await ScheduledBackupService.getSettings();
-        setAutoBackupEnabled(scheduledSettings.enabled && scheduledSettings.autoBackupEnabled);
+        setAutoBackupEnabled(
+          scheduledSettings.enabled && scheduledSettings.autoBackupEnabled,
+        );
         setBackupFrequency(scheduledSettings.frequency);
         setLastBackupDate(scheduledSettings.lastBackupDate);
         setLastError(scheduledSettings.lastError);
@@ -267,7 +292,8 @@ const CloudBackupSettings: React.FC = () => {
       setModal({
         type: 'alert',
         title: 'Sign In Error',
-        message: error.message || 'An error occurred while signing in to Google Drive',
+        message:
+          error.message || 'An error occurred while signing in to Google Drive',
         alertType: 'error',
       });
     } finally {
@@ -279,7 +305,8 @@ const CloudBackupSettings: React.FC = () => {
     setModal({
       type: 'confirmation',
       title: 'Sign Out',
-      message: 'Are you sure you want to sign out from Google Drive? This will also disable automatic backups.',
+      message:
+        'Are you sure you want to sign out from Google Drive? This will also disable automatic backups.',
       confirmText: 'Sign Out',
       icon: 'log-out-outline',
       onConfirm: async () => {
@@ -318,53 +345,136 @@ const CloudBackupSettings: React.FC = () => {
 
   const handleBackupToCloud = async () => {
     if (isLoading) return;
+    setPassphraseAction('backup');
+  };
 
-    setModal({
-      type: 'confirmation',
-      title: 'Backup to Google Drive',
-      message: 'This will upload an encrypted backup to Google Drive. Continue?',
-      confirmText: 'Backup',
-      icon: 'cloud-upload-outline',
-      onConfirm: async () => {
-        setModal({ type: null, title: '', message: '' });
-        setIsLoading(true);
-        try {
-          const result = await GoogleDriveBackupService.uploadBackup();
-          if (result.success) {
-            setModal({
-              type: 'alert',
-              title: 'Backup Successful',
-              message: `Backup uploaded to Google Drive: ${result.fileName}`,
-              alertType: 'success',
-            });
-            await loadBackupFiles();
-            await loadSettings(); // Refresh to update last backup date
-          } else {
-            // Handle quota exceeded error with helpful message
-            const isQuotaError = result.error?.includes('storage is full') ||
-                                 result.error?.includes('quota');
+  const validatePassphrase = () => {
+    if (backupPassphrase.length < 8) {
+      setPassphraseError('Use at least 8 characters');
+      return false;
+    }
 
-            setModal({
-              type: 'alert',
-              title: isQuotaError ? 'Storage Full' : 'Backup Failed',
-              message: isQuotaError
-                ? `${result.error}\n\nTip: You can delete old backups from this screen to free up space, or upgrade your Google Drive storage.`
-                : result.error || 'Failed to backup to Google Drive',
-              alertType: 'error',
-            });
-          }
-        } catch (error) {
+    if (
+      (passphraseAction === 'backup' || passphraseAction === 'auto') &&
+      backupPassphrase !== confirmBackupPassphrase
+    ) {
+      setPassphraseError('Passphrase confirmation does not match');
+      return false;
+    }
+
+    return true;
+  };
+
+  const resetPassphraseModal = () => {
+    setPassphraseAction(null);
+    setBackupPassphrase('');
+    setConfirmBackupPassphrase('');
+    setPassphraseError('');
+    setRestoreTarget(null);
+  };
+
+  const handlePassphraseConfirm = async () => {
+    if (!validatePassphrase()) {
+      return;
+    }
+
+    const action = passphraseAction;
+    const passphrase = backupPassphrase;
+    const target = restoreTarget;
+    resetPassphraseModal();
+    setIsLoading(true);
+
+    try {
+      if (action === 'backup') {
+        const result = await GoogleDriveBackupService.uploadBackup(passphrase);
+        if (result.success) {
           setModal({
             type: 'alert',
-            title: 'Backup Error',
-            message: 'An error occurred while backing up to Google Drive',
+            title: 'Backup Successful',
+            message: `Backup uploaded to Google Drive: ${result.fileName}`,
+            alertType: 'success',
+          });
+          await loadBackupFiles();
+          await loadSettings(); // Refresh to update last backup date
+        } else {
+          // Handle quota exceeded error with helpful message
+          const isQuotaError =
+            result.error?.includes('storage is full') ||
+            result.error?.includes('quota');
+
+          setModal({
+            type: 'alert',
+            title: isQuotaError ? 'Storage Full' : 'Backup Failed',
+            message: isQuotaError
+              ? `${result.error}\n\nTip: You can delete old backups from this screen to free up space, or upgrade your Google Drive storage.`
+              : result.error || 'Failed to backup to Google Drive',
             alertType: 'error',
           });
-        } finally {
-          setIsLoading(false);
         }
-      },
-    });
+        return;
+      }
+
+      if (action === 'restore' && target) {
+        const result = await GoogleDriveBackupService.restoreBackup(
+          target.fileId,
+          passphrase,
+        );
+        if (result.success) {
+          setModal({
+            type: 'alert',
+            title: 'Restore Successful',
+            message: 'Data restored successfully from Google Drive',
+            alertType: 'success',
+          });
+        } else {
+          setModal({
+            type: 'alert',
+            title: 'Restore Failed',
+            message: result.error || 'Failed to restore from Google Drive',
+            alertType: 'error',
+          });
+        }
+        return;
+      }
+
+      if (action === 'auto') {
+        await AppSecurityService.setBackupPassphrase(passphrase);
+        const result = await ScheduledBackupService.enable(
+          backupFrequency,
+          'google-drive',
+        );
+        if (result.success) {
+          await loadSettings();
+          setModal({
+            type: 'alert',
+            title: 'Auto Backup Enabled',
+            message: `Automatic encrypted backups will occur ${getFrequencyLabel(
+              backupFrequency,
+            ).toLowerCase()} to Google Drive`,
+            alertType: 'success',
+          });
+        } else {
+          setModal({
+            type: 'alert',
+            title: 'Failed to Enable',
+            message: result.error || 'Failed to enable auto backup',
+            alertType: 'error',
+          });
+        }
+      }
+    } catch (error) {
+      setModal({
+        type: 'alert',
+        title: action === 'restore' ? 'Restore Error' : 'Backup Error',
+        message:
+          action === 'restore'
+            ? 'An error occurred while restoring from Google Drive'
+            : 'An error occurred while backing up to Google Drive',
+        alertType: 'error',
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleDeleteBackup = (fileId: string, fileName: string) => {
@@ -384,7 +494,8 @@ const CloudBackupSettings: React.FC = () => {
             setModal({
               type: 'alert',
               title: 'Backup Deleted',
-              message: 'The backup file has been successfully deleted from Google Drive.',
+              message:
+                'The backup file has been successfully deleted from Google Drive.',
               alertType: 'success',
             });
             await loadBackupFiles(); // Refresh the list
@@ -392,7 +503,8 @@ const CloudBackupSettings: React.FC = () => {
             setModal({
               type: 'alert',
               title: 'Delete Failed',
-              message: result.error || 'Failed to delete backup from Google Drive',
+              message:
+                result.error || 'Failed to delete backup from Google Drive',
               alertType: 'error',
             });
           }
@@ -411,45 +523,8 @@ const CloudBackupSettings: React.FC = () => {
   };
 
   const handleRestoreFromCloud = (fileId: string, fileName: string) => {
-    setModal({
-      type: 'confirmation',
-      title: 'Restore from Google Drive',
-      message: `This will restore your data from:\n${fileName}\n\nCurrent data will be replaced. Continue?`,
-      confirmText: 'Restore',
-      confirmStyle: 'destructive',
-      icon: 'warning-outline',
-      onConfirm: async () => {
-        setModal({ type: null, title: '', message: '' });
-        setIsLoading(true);
-        try {
-          const result = await GoogleDriveBackupService.restoreBackup(fileId);
-          if (result.success) {
-            setModal({
-              type: 'alert',
-              title: 'Restore Successful',
-              message: 'Data restored successfully from Google Drive',
-              alertType: 'success',
-            });
-          } else {
-            setModal({
-              type: 'alert',
-              title: 'Restore Failed',
-              message: result.error || 'Failed to restore from Google Drive',
-              alertType: 'error',
-            });
-          }
-        } catch (error) {
-          setModal({
-            type: 'alert',
-            title: 'Restore Error',
-            message: 'An error occurred while restoring from Google Drive',
-            alertType: 'error',
-          });
-        } finally {
-          setIsLoading(false);
-        }
-      },
-    });
+    setRestoreTarget({ fileId, fileName });
+    setPassphraseAction('restore');
   };
 
   const handleToggleAutoBackup = async () => {
@@ -458,7 +533,8 @@ const CloudBackupSettings: React.FC = () => {
       setModal({
         type: 'confirmation',
         title: 'Disable Auto Backup',
-        message: 'This will stop automatic backups to Google Drive. You can still backup manually.',
+        message:
+          'This will stop automatic backups to Google Drive. You can still backup manually.',
         confirmText: 'Disable',
         confirmStyle: 'destructive',
         icon: 'close-circle-outline',
@@ -467,6 +543,7 @@ const CloudBackupSettings: React.FC = () => {
           setIsLoading(true);
           try {
             await ScheduledBackupService.disable();
+            await AppSecurityService.clearBackupPassphrase();
             await loadSettings();
             setModal({
               type: 'alert',
@@ -487,46 +564,7 @@ const CloudBackupSettings: React.FC = () => {
         },
       });
     } else {
-      // Enable auto backup
-      setModal({
-        type: 'confirmation',
-        title: 'Enable Auto Backup',
-        message: `This will automatically upload encrypted backups to Google Drive ${getFrequencyLabel(backupFrequency).toLowerCase()}.`,
-        confirmText: 'Enable',
-        icon: 'time-outline',
-        onConfirm: async () => {
-          setModal({ type: null, title: '', message: '' });
-          setIsLoading(true);
-          try {
-            const result = await ScheduledBackupService.enable(backupFrequency, 'google-drive');
-            if (result.success) {
-              await loadSettings();
-              setModal({
-                type: 'alert',
-                title: 'Auto Backup Enabled',
-                message: `Automatic backups will occur ${getFrequencyLabel(backupFrequency).toLowerCase()} to Google Drive`,
-                alertType: 'success',
-              });
-            } else {
-              setModal({
-                type: 'alert',
-                title: 'Failed to Enable',
-                message: result.error || 'Failed to enable auto backup',
-                alertType: 'error',
-              });
-            }
-          } catch (error) {
-            setModal({
-              type: 'alert',
-              title: 'Error',
-              message: 'An error occurred while enabling auto backup',
-              alertType: 'error',
-            });
-          } finally {
-            setIsLoading(false);
-          }
-        },
-      });
+      setPassphraseAction('auto');
     }
   };
 
@@ -558,7 +596,9 @@ const CloudBackupSettings: React.FC = () => {
           setModal({
             type: 'alert',
             title: 'Frequency Updated',
-            message: `Backup frequency changed to ${getFrequencyLabel(tempSelectedFrequency)}`,
+            message: `Backup frequency changed to ${getFrequencyLabel(
+              tempSelectedFrequency,
+            )}`,
             alertType: 'success',
           });
         } catch (error) {
@@ -587,20 +627,21 @@ const CloudBackupSettings: React.FC = () => {
         {!isSignedIn ? (
           <>
             <Text style={styles.infoText}>
-              Sign in to Google Drive to backup and restore encrypted data in the cloud, and enable automatic backups.
+              Sign in to Google Drive to backup and restore encrypted data in
+              the cloud, and enable automatic backups.
             </Text>
             <SettingItem
               title="Connect Google Drive"
-              subtitle={isLoading ? "Signing in..." : "Sign in with your Google account"}
+              subtitle={
+                isLoading ? 'Signing in...' : 'Sign in with your Google account'
+              }
               onPress={handleGoogleSignIn}
               disabled={isLoading}
             />
           </>
         ) : (
           <>
-            <Text style={styles.infoText}>
-              Signed in as: {userEmail}
-            </Text>
+            <Text style={styles.infoText}>Signed in as: {userEmail}</Text>
 
             {/* Last Error Display */}
             {lastError && lastErrorDate && (
@@ -624,12 +665,16 @@ const CloudBackupSettings: React.FC = () => {
                     </View>
                     <View style={styles.statusRow}>
                       <Text style={styles.statusLabel}>Frequency</Text>
-                      <Text style={styles.statusValue}>{getFrequencyLabel(backupFrequency)}</Text>
+                      <Text style={styles.statusValue}>
+                        {getFrequencyLabel(backupFrequency)}
+                      </Text>
                     </View>
                     {nextBackupDate && (
                       <View style={styles.statusRow}>
                         <Text style={styles.statusLabel}>Next Backup</Text>
-                        <Text style={styles.statusValue}>{nextBackupDate.toLocaleString()}</Text>
+                        <Text style={styles.statusValue}>
+                          {nextBackupDate.toLocaleString()}
+                        </Text>
                       </View>
                     )}
                   </>
@@ -637,7 +682,9 @@ const CloudBackupSettings: React.FC = () => {
                 {lastBackupDate && (
                   <View style={styles.statusRow}>
                     <Text style={styles.statusLabel}>Last Backup</Text>
-                    <Text style={styles.statusValue}>{new Date(lastBackupDate).toLocaleString()}</Text>
+                    <Text style={styles.statusValue}>
+                      {new Date(lastBackupDate).toLocaleString()}
+                    </Text>
                   </View>
                 )}
               </View>
@@ -645,15 +692,21 @@ const CloudBackupSettings: React.FC = () => {
 
             <SettingItem
               title="Backup to Cloud"
-              subtitle={isLoading ? "Backing up..." : "Upload encrypted backup to Google Drive now"}
+              subtitle={
+                isLoading
+                  ? 'Backing up...'
+                  : 'Upload encrypted backup to Google Drive now'
+              }
               onPress={handleBackupToCloud}
               disabled={isLoading}
             />
 
             {backupFiles.length > 0 && (
               <View style={styles.subsection}>
-                <Text style={styles.subsectionTitle}>Available Backups ({backupFiles.length})</Text>
-                {backupFiles.map((file) => (
+                <Text style={styles.subsectionTitle}>
+                  Available Backups ({backupFiles.length})
+                </Text>
+                {backupFiles.map(file => (
                   <SettingItem
                     key={file.id}
                     title={file.name}
@@ -668,10 +721,15 @@ const CloudBackupSettings: React.FC = () => {
             <View style={styles.divider} />
 
             <SettingItem
-              title={autoBackupEnabled ? "Disable Auto Backup" : "Enable Auto Backup"}
-              subtitle={autoBackupEnabled
-                ? `Auto backup is active (${getFrequencyLabel(backupFrequency)})`
-                : "Automatically upload encrypted backups to Google Drive"
+              title={
+                autoBackupEnabled ? 'Disable Auto Backup' : 'Enable Auto Backup'
+              }
+              subtitle={
+                autoBackupEnabled
+                  ? `Auto backup is active (${getFrequencyLabel(
+                      backupFrequency,
+                    )})`
+                  : 'Automatically upload encrypted backups to Google Drive'
               }
               onPress={handleToggleAutoBackup}
               disabled={isLoading}
@@ -729,6 +787,64 @@ const CloudBackupSettings: React.FC = () => {
         onClose={closeModal}
       />
 
+      <ConfirmationModal
+        visible={passphraseAction !== null}
+        title={
+          passphraseAction === 'auto'
+            ? 'Auto Backup Passphrase'
+            : passphraseAction === 'backup'
+            ? 'Backup Passphrase'
+            : 'Restore Passphrase'
+        }
+        message={
+          passphraseAction === 'restore'
+            ? `Enter the passphrase for:\n${
+                restoreTarget?.fileName || 'selected backup'
+              }`
+            : 'Use a passphrase you can remember. You will need it to restore this backup on any device.'
+        }
+        confirmText={
+          passphraseAction === 'auto'
+            ? 'Enable'
+            : passphraseAction === 'backup'
+            ? 'Backup'
+            : 'Restore'
+        }
+        confirmStyle={
+          passphraseAction === 'restore' ? 'destructive' : 'default'
+        }
+        icon={
+          passphraseAction === 'restore' ? 'lock-open-outline' : 'key-outline'
+        }
+        onConfirm={handlePassphraseConfirm}
+        onCancel={resetPassphraseModal}
+      >
+        <View style={styles.passphraseFields}>
+          <Input
+            label="Passphrase"
+            value={backupPassphrase}
+            onChangeText={value => {
+              setBackupPassphrase(value);
+              setPassphraseError('');
+            }}
+            secureTextEntry
+            error={passphraseError}
+          />
+
+          {(passphraseAction === 'backup' || passphraseAction === 'auto') && (
+            <Input
+              label="Confirm Passphrase"
+              value={confirmBackupPassphrase}
+              onChangeText={value => {
+                setConfirmBackupPassphrase(value);
+                setPassphraseError('');
+              }}
+              secureTextEntry
+            />
+          )}
+        </View>
+      </ConfirmationModal>
+
       {/* Selection Modal */}
       {modal.type === 'select' && modal.options && (
         <ConfirmationModal
@@ -763,11 +879,7 @@ const CloudBackupSettings: React.FC = () => {
                     {option.label}
                   </Text>
                   {isSelected && (
-                    <Icon
-                      name="checkmark-circle"
-                      size={20}
-                      color="#FFFFFF"
-                    />
+                    <Icon name="checkmark-circle" size={20} color="#FFFFFF" />
                   )}
                 </TouchableOpacity>
               );

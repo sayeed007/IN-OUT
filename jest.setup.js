@@ -99,7 +99,7 @@ jest.mock('@react-native-google-signin/google-signin', () => ({
 
 jest.mock('react-native-fs', () => ({
   DocumentDirectoryPath: '/tmp',
-  DownloadDirectoryPath: '/tmp',
+  DownloadDirectoryPath: '/downloads',
   writeFile: jest.fn(),
   readFile: jest.fn(),
   unlink: jest.fn(),
@@ -109,6 +109,27 @@ jest.mock('react-native-fs', () => ({
 
 jest.mock('react-native-share', () => ({
   open: jest.fn(),
+}));
+
+const mockKeychainStore = {};
+jest.mock('react-native-keychain', () => ({
+  ACCESSIBLE: {
+    WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'AccessibleWhenUnlockedThisDeviceOnly',
+  },
+  getGenericPassword: jest.fn(({ service } = {}) => {
+    const key = service || 'default';
+    return mockKeychainStore[key]
+      ? Promise.resolve({ username: 'inout-local-secret', password: mockKeychainStore[key] })
+      : Promise.resolve(false);
+  }),
+  setGenericPassword: jest.fn((_username, password, { service } = {}) => {
+    mockKeychainStore[service || 'default'] = password;
+    return Promise.resolve(true);
+  }),
+  resetGenericPassword: jest.fn(({ service } = {}) => {
+    delete mockKeychainStore[service || 'default'];
+    return Promise.resolve(true);
+  }),
 }));
 
 jest.mock('@react-native-documents/picker', () => ({
