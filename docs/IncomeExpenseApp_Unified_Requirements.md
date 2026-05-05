@@ -1,3 +1,12 @@
+# Historical Product Spec
+
+This file is useful for product intent, but it is not a source of truth for the
+current implementation. Some listed MVP items are incomplete or not production
+ready. Start with `README.md`, `docs/README.md`, and
+`docs/PRODUCTION_ISSUE_BOARD.md` for current work.
+
+---
+
 # Income & Expense App — Unified Requirements & Delivery Plan
 **Platform:** React Native CLI (TypeScript) · iOS 14+ · Android 8+  
 **Data Layer:** Redux Toolkit + **RTK Query** against a **Dummy REST API** (`json-server`) in development; custom baseQuery with local database (AsyncStorage) in production for offline persistence  

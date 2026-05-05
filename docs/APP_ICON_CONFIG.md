@@ -1,3 +1,11 @@
+# Verification Note
+
+This icon/splash document may be stale. Verify `package.json` scripts and the
+current native asset paths before following any command below. Use
+`docs/README.md` for the current documentation index.
+
+---
+
 # App Icon & Splash Screen Configuration
 
 This project includes an automated app icon and splash screen system that makes it easy to update your app's visual identity.

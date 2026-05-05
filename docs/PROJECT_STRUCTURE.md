@@ -1,315 +1,67 @@
-﻿# Project Structure
+# Current Project Structure
 
-_Generated from workspace; ignores .gitignore patterns._
+This is a concise map of the current repository. It is intended for orientation,
+not as a complete file listing.
 
-- __tests__
-  - App.test.tsx
-- android
-  - app
-    - build.gradle
-    - debug.keystore
-    - proguard-rules.pro
-    - src
-      - debug
-        - AndroidManifest.xml
-      - main
-        - AndroidManifest.xml
-        - java
-          - com
-            - in_out
-              - MainActivity.kt
-              - MainApplication.kt
-        - res
-          - drawable
-            - rn_edit_text_material.xml
-          - mipmap-hdpi
-            - ic_launcher.png
-            - ic_launcher_round.png
-          - mipmap-mdpi
-            - ic_launcher.png
-            - ic_launcher_round.png
-          - mipmap-xhdpi
-            - ic_launcher.png
-            - ic_launcher_round.png
-          - mipmap-xxhdpi
-            - ic_launcher.png
-            - ic_launcher_round.png
-          - mipmap-xxxhdpi
-            - ic_launcher.png
-            - ic_launcher_round.png
-          - values
-            - strings.xml
-            - styles.xml
-  - build.gradle
-  - gradle.properties
-  - gradle
-    - wrapper
-      - gradle-wrapper.jar
-      - gradle-wrapper.properties
-  - gradlew
-  - gradlew.bat
-  - settings.gradle
-- app.json
-- App.tsx
-- APP_ICON_CONFIG.md
-- assets
-  - icon-source.png
-- babel.config.js
-- BRANDING_COMPLETE.md
-- docs
-  - API.md
-  - app_folder_structure.md
-  - app_folder_structure.pdf
-  - COMPONENTS.md
-  - DEPLOYMENT.md
-  - IncomeExpenseApp_Unified_Requirements.md
-  - TESTING.md
-- Gemfile
-- how_to_kill_running_port.md
-- icon-config.json
-- index.js
-- ios
-  - FinanceApp
-    - Images.xcassets
-      - AppIcon.appiconset
-        - Contents.json
-        - Icon-1024.png
-        - Icon-20.png
-        - Icon-20@2x.png
-        - Icon-20@3x.png
-        - Icon-29.png
-        - Icon-29@2x.png
-        - Icon-29@3x.png
-        - Icon-40.png
-        - Icon-40@2x.png
-        - Icon-40@3x.png
-        - Icon-60@2x.png
-        - Icon-60@3x.png
-        - Icon-76.png
-        - Icon-76@2x.png
-        - Icon-83.5@2x.png
-  - in_out.xcodeproj
-    - project.pbxproj
-    - xcshareddata
-      - xcschemes
-        - in_out.xcscheme
-  - in_out
-    - AppDelegate.swift
-    - Images.xcassets
-      - AppIcon.appiconset
-        - Contents.json
-      - Contents.json
-    - Info.plist
-    - LaunchScreen.storyboard
-    - PrivacyInfo.xcprivacy
-  - Podfile
-- jest.config.js
-- metro.config.js
-- package.json
-- package-lock.json
-- README.md
-- scripts
-  - app-branding.js
-  - configure-app-icon.js
-  - generate-app-icon.py
-  - install-icon-dependencies.js
-- server
-  - db.json
-- src
-  - app
-    - navigation
-      - AppNavigator.tsx
-      - components
-        - CustomTabBarBackground.tsx
-        - CustomTabBarIcon.tsx
-        - TabBarAdvancedButton.tsx
-        - TabBg.tsx
-      - SettingsStackNavigator.tsx
-      - StackNavigator.tsx
-      - TabNavigator.tsx
-      - types.ts
-    - providers
-      - CalculatorProvider.tsx
-      - StoreProvider.tsx
-      - ThemeProvider.tsx
-  - assets
-    - app-icon.png
-    - data
-      - categories.json
-      - currencies.json
-    - fonts
-      - Roboto-Regular.ttf
-  - components
-    - calculator
-      - CalculatorModal.tsx
-      - FloatingCalculatorButton.tsx
-    - forms
-      - AccountPickerModal.tsx
-      - AccountSelector.tsx
-      - CategoryPickerModal.tsx
-      - CategorySelector.tsx
-      - DatePicker.tsx
-      - TagInput.tsx
-    - layout
-      - Header.tsx
-      - SafeContainer.tsx
-    - lists
-      - SectionHeader.tsx
-      - TransactionItem.tsx
-    - modals
-      - AccountCreationModal.tsx
-      - AlertModal.tsx
-      - CategoryCreationModal.tsx
-      - ConfirmationModal.tsx
-      - CurrencySelectionModal.tsx
-      - DateFormatSelectionModal.tsx
-      - FirstDayOfWeekSelectionModal.tsx
-      - TransactionDetailsModal.tsx
-    - ui
-      - AppIcon.tsx
-      - BottomSpacing.tsx
-      - Button.tsx
-      - Card.tsx
-      - Chip.tsx
-      - EmptyState.tsx
-      - FloatingActionButton.tsx
-      - GradientHeader.tsx
-      - index.ts
-      - Input.tsx
-      - LoadingSpinner.tsx
-      - Modal.tsx
-      - ProgressBar.tsx
-      - SplashScreen.tsx
-  - constants
-    - accountTypes.ts
-  - screens
-    - accounts
-      - components
-        - AccountBalance.tsx
-        - AccountForm.tsx
-    - auth
-        - AccountSetupStep.tsx
-        - CurrencyStep.tsx
-        - SummaryStep.tsx
-      - LockScreen.tsx
-      - OnboardingScreen.tsx
-    - budgets
-      - BudgetScreen.tsx
-      - components
-        - BudgetAlerts.tsx
-        - BudgetCreationModal.tsx
-        - BudgetForm.tsx
-        - BudgetProgress.tsx
-    - categories
-      - CategoryManagerScreen.tsx
-      - components
-        - CategoryForm.tsx
-        - CategoryIcon.tsx
-        - CategoryTree.tsx
-    - dashboard
-        - AccountOverview.tsx
-        - BalanceHeader.tsx
-        - BalanceOverview.tsx
-        - CategoryBreakdown.tsx
-        - CompactKPIs.tsx
-        - CompactQuickActions.tsx
-        - KPICards.tsx
-        - MonthSelector.tsx
-        - QuickActions.tsx
-        - TrendChart.tsx
-      - DashboardScreen.tsx
-    - reports
-      - components
-        - CustomComparison.tsx
-        - ExportButtons.tsx
-        - MonthYearPicker.tsx
-        - PeriodSelector.tsx
-        - PieChart.tsx
-        - ReportCharts.tsx
-        - ReportHeader.tsx
-        - SummaryCards.tsx
-        - TrendChart.tsx
-        - YearPicker.tsx
-      - hooks
-        - useReportData.ts
-      - ReportsScreen.tsx
-    - settings
-      - AccountFormScreen.tsx
-      - AccountManagerScreen.tsx
-      - CategoryFormScreen.tsx
-      - CategoryManagerScreen.tsx
-      - components
-        - AboutSettings.tsx
-        - AccountItem.tsx
-        - AccountSettings.tsx
-        - CategoryItem.tsx
-        - CurrencySelector.tsx
-        - DangerZoneSettings.tsx
-        - DataManagement.tsx
-        - DataManagementSettings.tsx
-        - PreferencesSettings.tsx
-        - SettingItem.tsx
-        - ThemeSelector.tsx
-      - SettingsScreen.tsx
-    - transactions
-      - AddTransactionScreen.tsx
-      - components
-        - AttachmentManager.tsx
-        - TransactionFilters.tsx
-        - TransactionForm.tsx
-        - TransactionTypeToggle.tsx
-      - TransactionDetailScreen.tsx
-      - TransactionListScreen.tsx
-  - services
-    - api
-      - baseQuery.ts
-      - types.ts
-    - storage
-      - appInitialization.ts
-      - dataManagement.ts
-      - localBaseQuery.ts
-  - state
-    - api.ts
-    - hooks.ts
-    - selectors
-      - accountSelectors.ts
-      - budgetSelectors.ts
-      - reportSelectors.ts
-      - transactionSelectors.ts
-    - slices
-      - appSlice.ts
-      - filtersSlice.ts
-      - preferencesSlice.ts
-      - uiSlice.ts
-    - store.ts
-    - types.ts
-  - theme
-    - animations.ts
-    - colors.ts
-    - index.ts
-    - shadows.ts
-    - spacing.ts
-    - typography.ts
-  - types
-    - global.ts
-    - navigation.ts
-    - theme.ts
-  - utils
-    - constants
-      - categories.ts
-      - config.ts
-      - fonts.ts
-      - sizes.ts
-    - env.ts
-    - helpers
-      - currencyUtils.ts
-      - dateUtils.ts
-      - toast.ts
-      - transactionUtils.ts
-      - validationUtils.ts
-    - hooks
-      - useTransactionForm.ts
-    - resetDatabase.ts
-- tools
-  - scaffold.mjs
-- tsconfig.json
+## Root
+
+| Path | Purpose |
+| --- | --- |
+| `App.tsx` | Root React Native app setup, providers, navigation container, app initialization call. |
+| `index.js` | React Native entrypoint. |
+| `package.json` | Scripts and dependencies. |
+| `app.json` | React Native app name/displayName. |
+| `android/` | Android native project. |
+| `ios/` | iOS native project. |
+| `src/` | Application source. |
+| `docs/` | Handoff docs, production issue board, historical docs. |
+| `server/db.json` | json-server mock database for development experiments. |
+| `__tests__/App.test.tsx` | Current Jest smoke test. |
+
+## Source Tree
+
+| Path | Purpose |
+| --- | --- |
+| `src/app/navigation/` | Root stack, tabs, settings stack, tab bar components, navigation types. |
+| `src/app/providers/` | Store and app-level providers. |
+| `src/components/` | Shared form, layout, list, modal, and UI components. |
+| `src/screens/auth/` | Onboarding and placeholder lock screen. |
+| `src/screens/dashboard/` | Dashboard screen and summary/chart components. |
+| `src/screens/transactions/` | Transaction list, add, edit modal, detail, filters, supporting components. |
+| `src/screens/budgets/` | Budget screen, creation modal, budget progress cards. |
+| `src/screens/reports/` | Reports screen, report hook, period selector, charts, export buttons. |
+| `src/screens/settings/` | Settings, account/category management, backup/cloud/danger/preferences components. |
+| `src/state/` | Redux store, RTK Query API, app/preferences slices. |
+| `src/services/storage/` | Local DB base query, app initialization, import/export, Google Drive backup, scheduled backup. |
+| `src/theme/` | Theme colors and theme provider. |
+| `src/types/` | Global and navigation TypeScript types. |
+| `src/utils/` | Environment constants, reset/debug utilities, helper functions. |
+
+## Native Areas To Review Before Release
+
+| Path | Notes |
+| --- | --- |
+| `android/app/build.gradle` | Debug signing now uses `debug.keystore`; release signing expects secure `INOUT_RELEASE_*` Gradle properties or environment variables. |
+| `android/app/src/main/AndroidManifest.xml` | Permissions and backup behavior should be reviewed before release. |
+| `android/app/src/main/res/values/strings.xml` | App display name currently needs final branding. |
+| `ios/in_out.xcodeproj/project.pbxproj` | Bundle identifier is still template-style. |
+| `ios/in_out/Info.plist` | Display name, empty location permission string, orientation support, and Google URL scheme need review. |
+| `ios/in_out/PrivacyInfo.xcprivacy` | Privacy manifest must match final data usage. |
+
+## Architecture Hotspots
+
+| Path | Why It Matters |
+| --- | --- |
+| `src/state/api.ts` | Defines RTK Query endpoints and cache tags. |
+| `src/services/storage/localBaseQuery.ts` | Local REST-like query implementation over AsyncStorage and in-memory cache. |
+| `src/services/storage/dataManagement.ts` | CSV export/import and local backup/restore. |
+| `src/services/storage/googleDriveBackup.ts` | Google Sign-In and Drive backup/restore. |
+| `src/services/storage/appInitialization.ts` | Onboarding status, default seeding, migration helpers. |
+| `src/utils/resetDatabase.ts` | Direct AsyncStorage reset helper. |
+
+## Known Mismatches
+
+- Some older docs mention files that do not exist anymore.
+- The app currently has no complete biometric/PIN lock despite old docs claiming it.
+- Attachments are in the data model/spec but are not a production-ready feature.
+- Google Drive setup still requires device verification and final signing/package configuration.

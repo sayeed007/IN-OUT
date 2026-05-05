@@ -1,3 +1,11 @@
+# Historical Note
+
+This file is stale and may mention folders/files that no longer exist. Use
+`docs/PROJECT_STRUCTURE.md` for the current structure and inspect the source
+tree before making changes.
+
+---
+
 # React Native Income & Expense App - Complete Folder Structure
 
 ```

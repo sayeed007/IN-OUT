@@ -28,6 +28,8 @@ const SplashScreen: React.FC<SplashScreenProps> = ({
   const backgroundOpacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
+    const timers: ReturnType<typeof setTimeout>[] = [];
+
     // Start animations sequence
     const startAnimations = () => {
       // Background fade in
@@ -52,21 +54,29 @@ const SplashScreen: React.FC<SplashScreenProps> = ({
       ]).start();
 
       // Text fade in after logo
-      setTimeout(() => {
+      timers.push(setTimeout(() => {
         Animated.timing(textOpacity, {
           toValue: 1,
           duration: 600,
           useNativeDriver: true,
         }).start();
-      }, 400);
+      }, 400));
 
       // Finish splash screen
-      setTimeout(() => {
+      timers.push(setTimeout(() => {
         onFinish();
-      }, duration);
+      }, duration));
     };
 
     startAnimations();
+
+    return () => {
+      timers.forEach(clearTimeout);
+      logoScale.stopAnimation();
+      logoOpacity.stopAnimation();
+      textOpacity.stopAnimation();
+      backgroundOpacity.stopAnimation();
+    };
   }, [logoScale, logoOpacity, textOpacity, backgroundOpacity, onFinish, duration]);
 
   const styles = StyleSheet.create({

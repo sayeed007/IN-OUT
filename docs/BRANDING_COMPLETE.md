@@ -1,3 +1,11 @@
+# Historical Note
+
+This document is historical and may refer to old `FinanceApp` branding or
+generated files that do not match the current project. Verify current scripts,
+native asset paths, and app names before using it.
+
+---
+
 # 🎨 App Branding System - Complete Setup
 
 Your FinanceApp now has a complete, professional branding system with app icons and splash screen!

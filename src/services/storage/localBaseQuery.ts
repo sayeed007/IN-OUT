@@ -334,6 +334,11 @@ export const localBaseQuery: BaseQueryFn<
               data = data.filter((item: any) => item.categoryId === categoryIdParam);
             }
 
+            const periodIdParam = params.periodId;
+            if (periodIdParam) {
+              data = data.filter((item: any) => item.periodId === periodIdParam);
+            }
+
             // Apply sorting
             const sortBy = params._sort || 'createdAt';
             const sortOrder = params._order || 'desc';

@@ -1,0 +1,88 @@
+# Production Issue Board
+
+This is the working tracker for turning IN-OUT from a learning project into a
+production-grade mobile app.
+
+Status labels:
+
+- `todo` - not started.
+- `in_progress` - actively being worked.
+- `blocked` - cannot proceed without a decision or external asset.
+- `done` - fixed and verified.
+- `deferred` - intentionally postponed.
+
+Update rule for agents: when an issue is fixed, update its status, add the
+verification command/result, and note any follow-up issue created.
+
+Last broad audit: 2026-05-05.
+
+## P0 - Release Blockers
+
+| ID | Status | Area | Issue | Evidence | Done When |
+| --- | --- | --- | --- | --- | --- |
+| P0-001 | done | Android build | Debug signing config pointed to missing `android/app/debug-inout.keystore`; release also used debug signing. | Fixed `android/app/build.gradle` to use existing `debug.keystore` for debug and release signing values from `INOUT_RELEASE_*` Gradle properties/env vars. Verified `:app:validateSigningDebug` passes on 2026-05-05. | Debug build validates; release signing uses a real release keystore loaded from secure local/CI properties. |
+| P0-002 | todo | Storage | Multiple services write AsyncStorage directly while `localBaseQuery` keeps an in-memory cache. Restore/import/reset can show stale data or overwrite restored data. | `localBaseQuery.ts`, `dataManagement.ts`, `googleDriveBackup.ts`, `resetDatabase.ts`. | All DB replace/reset/import paths go through one storage service that clears cache and RTK Query state. |
+| P0-003 | todo | Storage | Default DB seeding is inconsistent and shallow-copied. Reset can reseed with different data and shared arrays. | `localBaseQuery.ts`, `appInitialization.ts`. | One canonical seed/migration path, deep cloned defaults, tests for reset and first launch. |
+| P0-004 | todo | Money correctness | `openingBalance` is mutated as current balance. Editing accounts can overwrite live balance. | `localBaseQuery.ts`, `AccountFormScreen.tsx`. | Starting balance and current balance are separated or current balance is derived/recalculated with tests. |
+| P0-005 | todo | Data integrity | Accounts can be deleted even when transactions reference them. | `AccountManagerScreen.tsx`. | Delete is blocked/archived when referenced, with user-facing message and tests. |
+| P0-006 | done | Budgets | Budget endpoint accepts `periodId`, but local query did not filter by it. | Fixed `localBaseQuery.ts` to filter by `periodId`; added `__tests__/localBaseQuery.test.ts`. Verified with `npx jest --runInBand` on 2026-05-05. | Budgets are scoped to the selected period in screens and reports. |
+| P0-007 | todo | Import/restore | CSV import appends transactions without balance recalculation, duplicate handling, or relation validation. | `dataManagement.ts`. | Import validates headers/rows, previews errors, validates account/category IDs, deduplicates, and reconciles balances. |
+| P0-008 | todo | Backup/restore | Backup/restore only preserves selected arrays and can drop future/extra collections. | `dataManagement.ts`, `googleDriveBackup.ts`. | Full versioned database backup/restore with schema validation and migration support. |
+| P0-009 | todo | Security | Financial data is stored plaintext in AsyncStorage. | Storage service design. | Decide and implement encryption strategy, or document risk clearly before release. |
+| P0-010 | todo | Security | App lock/biometric security is claimed but not implemented. | `LockScreen.tsx`, README history. | PIN/biometric lock works on launch/background, or all claims/settings are removed. |
+| P0-011 | todo | Privacy | Google Drive backup uploads unencrypted financial JSON. | `googleDriveBackup.ts`. | Backup is encrypted or privacy policy/store disclosures explicitly cover this behavior. |
+| P0-012 | todo | Repo hygiene | `docs/financial_backup_2025-12-02.json` contains real-looking financial data. | `docs/financial_backup_2025-12-02.json`. | File is removed from repo/worktree after confirming it is not needed, backup/export patterns are ignored, and git history risk is understood. |
+
+## P1 - Production Hardening
+
+| ID | Status | Area | Issue | Evidence | Done When |
+| --- | --- | --- | --- | --- | --- |
+| P1-001 | done | Tests | Jest could not parse ESM from `@react-navigation/native` and related dependencies. | Added Jest transform allowlist and test mocks in `jest.config.js`/`jest.setup.js`; app smoke test now unmounts cleanly. Verified `npx jest --runInBand` passes on 2026-05-05. | Jest config transforms/mocks RN navigation dependencies and baseline test passes. |
+| P1-002 | todo | Tests | Critical business logic has very limited unit coverage. | Current coverage includes app smoke test and budget `periodId` filtering only. | Tests cover balance invariants, transfers, budget period filtering, restore/import/reset, reports. |
+| P1-003 | todo | Reports | Reports call `useGetTransactionsQuery({})`; local query defaults to 1000 rows. | `ReportsScreen.tsx`, `localBaseQuery.ts`. | Reports operate on complete requested period data or a paginated/aggregated query. |
+| P1-004 | todo | Performance | Reports and dashboard repeatedly scan arrays; not ready for large histories. | `useReportData.ts`, dashboard calculations. | Aggregation is indexed/memoized or moved to a local DB query layer; large-history test exists. |
+| P1-005 | todo | Export | File export to public Downloads may fail on modern Android without SAF/MediaStore handling. | `dataManagement.ts`, report `ExportButtons.tsx`. | Android and iOS export flows are tested on current OS versions. |
+| P1-006 | todo | Google setup | Cloud backup docs/config disagree with the repo; `google-services.json` is not present and old keystore is missing. | `docs/CLOUD_BACKUP_SETUP.md`, `android/app`. | Docs match current setup; Android/iOS Google Sign-In works on device. |
+| P1-007 | todo | iOS release | Bundle ID is still RN template style; Google URL scheme appears missing; location description is empty. | `ios/in_out.xcodeproj/project.pbxproj`, `ios/in_out/Info.plist`. | Final bundle ID, URL schemes, permissions, orientation, privacy manifest are release-ready. |
+| P1-008 | todo | Branding | App names are still `in_out` in app config/native resources. | `app.json`, Android strings, iOS Info.plist. | Final display name and package/bundle naming are consistent. |
+| P1-009 | todo | Transactions | Transaction list edit passes `editTransaction` to Add screen, but Add screen ignores it. | `TransactionListScreen.tsx`, `AddTransactionScreen.tsx`. | Edit action opens a real edit flow or is removed from the list. |
+| P1-010 | todo | Transactions | Transaction list item receives edit/delete handlers but ignores them. | `TransactionItem.tsx`. | List row actions match intended UX and destructive actions confirm. |
+| P1-011 | todo | UI correctness | Account/category picker modals mutate selection while scrolling; Cancel does not revert. | `AccountPickerModal.tsx`, `CategoryPickerModal.tsx`. | Selection is committed only on confirm, cancel leaves previous value unchanged. |
+| P1-012 | todo | Currency | Dashboard, budgets, reports, and exports hard-code `$` in several places. | Budget/report/dashboard components. | All money display uses selected/account currency formatter. |
+| P1-013 | todo | Onboarding | Onboarding initializes DB before completion; currency/seed can become inconsistent if user exits or changes choices. | `AccountSetupStep.tsx`, `appInitialization.ts`. | Onboarding is transactional or restart-safe. |
+| P1-014 | todo | Docs | README and docs previously claimed incomplete features. | README history, docs folder. | Docs index identifies current vs historical docs; user-facing claims match actual app. |
+| P1-015 | todo | Dependencies | `npm audit` reports 14 vulnerabilities. | `npm audit`. | Production dependency audit is clean or documented with accepted dev-only risks. |
+
+## P2 - Product Polish
+
+| ID | Status | Area | Issue | Evidence | Done When |
+| --- | --- | --- | --- | --- | --- |
+| P2-001 | todo | UX | Empty states, destructive confirmations, and error recovery need consistency review. | Multiple screens. | Common UX patterns are documented and applied. |
+| P2-002 | todo | Accessibility | Accessibility labels, focus order, dynamic text, and contrast need review. | UI components/screens. | Core flows pass manual accessibility checklist. |
+| P2-003 | todo | Visual QA | Landscape/tablet support is declared in iOS but not verified. | `Info.plist`. | Supported orientations/devices are intentional and tested. |
+| P2-004 | todo | Store assets | Screenshots, app icon, splash, privacy policy, and store descriptions need final production pass. | Native assets/docs. | Store asset checklist complete. |
+
+## Current Verification Snapshot
+
+Run on 2026-05-05:
+
+```text
+npm ci                         passed
+npm run ts                     passed
+npm run lint                   passed with Baseline freshness warning
+npx jest --runInBand           passed; 2 test suites, 2 tests
+android validateSigningDebug   passed
+npm audit                      14 vulnerabilities
+```
+
+Note: plain Jest still prints a generic post-run open-handle warning in this
+environment, but `npx jest --runInBand --detectOpenHandles` passes without
+reporting an open handle.
+
+## Suggested Fix Order
+
+1. P0-002 and P0-003 so storage behavior is controllable.
+2. P0-004, P0-005, P0-007, and P0-008 so financial data remains correct.
+3. P1-002 so future fixes are protected with broader tests.
+4. P0-009 through P0-011 before real users or store review.
+5. P1 native release, docs, dependencies, and UX cleanup.
