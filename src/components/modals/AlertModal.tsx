@@ -87,6 +87,8 @@ const AlertModal: React.FC<AlertModalProps> = ({
                     <TouchableOpacity 
                         style={[styles.button, { backgroundColor: typeConfig.color }]}
                         onPress={onClose}
+                        accessibilityRole="button"
+                        accessibilityLabel={buttonText}
                     >
                         <Text style={styles.buttonText}>
                             {buttonText}

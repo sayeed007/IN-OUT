@@ -137,6 +137,8 @@ const Card: React.FC<CardProps> = ({
     }));
 
     if (pressable) {
+        const accessibilityRole = touchableProps.accessibilityRole || 'button';
+
         return (
             <AnimatedTouchableOpacity
                 activeOpacity={0.9}
@@ -147,6 +149,7 @@ const Card: React.FC<CardProps> = ({
                 ]}
                 onPressIn={handlePressIn}
                 onPressOut={handlePressOut}
+                accessibilityRole={accessibilityRole}
                 {...touchableProps}
             >
                 {children}

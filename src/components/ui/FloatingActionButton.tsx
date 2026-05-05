@@ -24,6 +24,7 @@ interface FloatingActionButtonProps {
     position?: 'bottom-right' | 'bottom-left' | 'bottom-center';
     style?: ViewStyle;
     disabled?: boolean;
+    accessibilityLabel?: string;
 }
 
 const AnimatedTouchableOpacity = Animated.createAnimatedComponent(TouchableOpacity);
@@ -36,6 +37,7 @@ const FloatingActionButton: React.FC<FloatingActionButtonProps> = ({
     position = 'bottom-right',
     style,
     disabled = false,
+    accessibilityLabel = 'Primary action',
 }) => {
     const colorScheme = useColorScheme();
     const themeMode = useSelector((state: RootState) =>
@@ -175,6 +177,9 @@ const FloatingActionButton: React.FC<FloatingActionButtonProps> = ({
             onPress={handlePress}
             onPressIn={handlePressIn}
             onPressOut={handlePressOut}
+            accessibilityRole="button"
+            accessibilityLabel={accessibilityLabel}
+            accessibilityState={{ disabled }}
             style={[
                 styles.container,
                 {

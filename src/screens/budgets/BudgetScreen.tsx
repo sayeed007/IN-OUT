@@ -230,6 +230,8 @@ const BudgetScreen: React.FC<BudgetScreenProps> = ({ route }) => {
                         <TouchableOpacity
                             onPress={() => navigateToPeriod('prev')}
                             style={styles.monthButton}
+                            accessibilityRole="button"
+                            accessibilityLabel="Previous budget period"
                         >
                             <Icon name="chevron-back" size={20} color={theme.colors.primary[500]} />
                         </TouchableOpacity>
@@ -241,6 +243,8 @@ const BudgetScreen: React.FC<BudgetScreenProps> = ({ route }) => {
                         <TouchableOpacity
                             onPress={() => navigateToPeriod('next')}
                             style={styles.monthButton}
+                            accessibilityRole="button"
+                            accessibilityLabel="Next budget period"
                         >
                             <Icon name="chevron-forward" size={20} color={theme.colors.primary[500]} />
                         </TouchableOpacity>
@@ -337,6 +341,8 @@ const BudgetScreen: React.FC<BudgetScreenProps> = ({ route }) => {
                 <TouchableOpacity
                     style={[styles.addButton, { backgroundColor: theme.colors.primary[500] }]}
                     onPress={handleCreateBudget}
+                    accessibilityRole="button"
+                    accessibilityLabel="Create budget"
                 >
                     <Icon name="add" size={24} color="#FFFFFF" />
                     <Text style={styles.addButtonText}>Create Budget</Text>

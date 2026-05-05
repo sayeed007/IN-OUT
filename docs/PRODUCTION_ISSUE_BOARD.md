@@ -59,32 +59,36 @@ Last broad audit: 2026-05-05.
 | ID     | Status | Area          | Issue                                                                                                                   | Evidence                                                                      | Done When                                                                                                                                |
 | ------ | ------ | ------------- | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | P2-001 | done   | UX            | Empty states, destructive confirmations, and error recovery need consistency review.                                    | Account, category, budget, and transaction deletion now use the shared `ConfirmationModal` with destructive styling/loading states; referenced accounts/categories are blocked with actionable toasts. Verified TypeScript, lint, and Jest on 2026-05-05. | Common UX patterns are documented and applied.                                                                                           |
-| P2-002 | todo   | Accessibility | Accessibility labels, focus order, dynamic text, and contrast need review.                                              | UI components/screens.                                                        | Core flows pass manual accessibility checklist.                                                                                          |
-| P2-003 | todo   | Visual QA     | Landscape/tablet support is declared in iOS but not verified.                                                           | `Info.plist`.                                                                 | Supported orientations/devices are intentional and tested.                                                                               |
-| P2-004 | todo   | Store assets  | Screenshots, app icon, splash, privacy policy, and store descriptions need final production pass.                       | Native assets/docs.                                                           | Store asset checklist complete.                                                                                                          |
-| P2-005 | todo   | Device QA     | Export/share flows now avoid public Downloads writes but still need real Android/iOS smoke testing.                     | `dataManagement.ts`, `ExportButtons.tsx`, `BackupSettings.tsx`.               | On current Android and iOS devices, CSV/report/backup export can be shared/saved and reopened from the chosen destination.               |
-| P2-006 | todo   | Device QA     | Google Drive setup docs/config now match the repo, but real OAuth/upload/restore still needs final device verification. | `googleDriveBackup.ts`, `docs/CLOUD_BACKUP_SETUP.md`, Android signing config. | Android and iOS sign in, upload passphrase-protected backup, list files, restore with passphrase, and handle wrong passphrase correctly. |
+| P2-002 | blocked | Accessibility | Accessibility labels, focus order, dynamic text, and contrast need review.                                              | Added role/label/state coverage to shared controls and key transaction/budget/dashboard actions, plus `docs/ACCESSIBILITY_QA_CHECKLIST.md` for TalkBack/VoiceOver manual coverage. Verified TypeScript/lint/Jest on 2026-05-06. Blocked on a real screen-reader pass. | Core flows pass manual accessibility checklist.                                                                                          |
+| P2-003 | done   | Visual QA     | Landscape/tablet support is declared in iOS but not verified.                                                           | App support is now intentionally portrait-only: iOS `UISupportedInterfaceOrientations` contains portrait only and Android `MainActivity` is locked to portrait. Device-class portrait QA is tracked in `docs/DEVICE_QA_CHECKLIST.md`. | Supported orientations/devices are intentional and tested.                                                                               |
+| P2-004 | blocked | Store assets  | Screenshots, app icon, splash, privacy policy, and store descriptions need final production pass.                       | Fixed icon config/scripts to current `IN-OUT` paths, generated active Android/iOS launcher icons, removed stale tracked `ios/FinanceApp` icons, refreshed in-app splash branding, and added `docs/STORE_RELEASE_CHECKLIST.md`. Blocked on final device screenshots and owner/legal approval of privacy/store text. | Store asset checklist complete.                                                                                                          |
+| P2-005 | blocked | Device QA     | Export/share flows now avoid public Downloads writes but still need real Android/iOS smoke testing.                     | Added `docs/DEVICE_QA_CHECKLIST.md` with export/share/restore steps. Local static checks can pass, but current Android/iOS device sharing and reopen behavior must be verified on physical or store-equivalent devices. | On current Android and iOS devices, CSV/report/backup export can be shared/saved and reopened from the chosen destination.               |
+| P2-006 | blocked | Device QA     | Google Drive setup docs/config now match the repo, but real OAuth/upload/restore still needs final device verification. | Added Google Drive device QA steps to `docs/DEVICE_QA_CHECKLIST.md`. Blocked on final OAuth client configuration and real Android/iOS sign-in/upload/list/restore testing. | Android and iOS sign in, upload passphrase-protected backup, list files, restore with passphrase, and handle wrong passphrase correctly. |
 
 ## Current Verification Snapshot
 
-Run on 2026-05-05:
+Run on 2026-05-06:
 
 ```text
-npm ci                         passed
 npm run ts                     passed
 npm run lint                   passed with Baseline freshness warning
 npx jest --runInBand           passed; 5 test suites, 18 tests
-android validateSigningDebug   passed
-android compileDebugKotlin     passed
 npm audit                      passed; 0 vulnerabilities
+npm run generate-icons         passed
+node scripts/app-branding.js --status passed
+android :app:processDebugMainManifest passed
 ```
+
+Baseline native checks from 2026-05-05: `npm ci`,
+`:app:validateSigningDebug`, and `:app:compileDebugKotlin` passed.
 
 Note: after the storage batch, `npx jest --runInBand --detectOpenHandles`
 passes without reporting an open handle.
 
 ## Suggested Fix Order
 
-1. P2-002 accessibility labels, focus order, dynamic text, and contrast.
-2. P2-003 visual QA for landscape/tablet and intentional orientation support.
-3. P2-004 store assets, privacy policy, and store listing content.
-4. P2-005/P2-006 real Android/iOS device QA for export/share and Google Drive backup.
+1. Complete `docs/ACCESSIBILITY_QA_CHECKLIST.md` with TalkBack and VoiceOver.
+2. Complete `docs/DEVICE_QA_CHECKLIST.md` on real Android and iOS devices.
+3. Capture final store screenshots from the release-candidate build.
+4. Get owner/legal approval for privacy policy and store disclosure text.
+5. Re-run native release builds after final signing/OAuth/store assets are configured.

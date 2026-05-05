@@ -7,7 +7,7 @@
 const { execSync } = require('child_process');
 const fs = require('fs');
 
-console.log('🎨 FinanceApp - Complete Branding Setup');
+console.log('🎨 IN-OUT - Complete Branding Setup');
 console.log('=========================================\n');
 
 function runCommand(command, description) {
@@ -32,7 +32,7 @@ function showStatus() {
 
   // Check if icons exist
   const androidIconExists = fs.existsSync('android/app/src/main/res/mipmap-hdpi/ic_launcher.png');
-  const iosIconExists = fs.existsSync('ios/FinanceApp/Images.xcassets/AppIcon.appiconset/Icon-20.png');
+  const iosIconExists = fs.existsSync('ios/in_out/Images.xcassets/AppIcon.appiconset/Icon-20.png');
   console.log(`Android Icons: ${androidIconExists ? '✅ Generated' : '❌ Missing'}`);
   console.log(`iOS Icons: ${iosIconExists ? '✅ Generated' : '❌ Missing'}`);
 
@@ -55,6 +55,7 @@ function showCommands() {
   console.log('🛠️  Available Commands:');
   console.log('=====================');
   console.log('npm run icons              - Complete icon setup');
+  console.log('node scripts/app-branding.js --status - Check generated branding assets');
   console.log('npm run configure-icons    - Interactive configuration');
   console.log('npm run generate-icons     - Generate from current config');
   console.log('npm run setup-icons        - Install dependencies only');
@@ -77,7 +78,7 @@ function showUsage() {
   console.log('🚀 The splash screen is automatically integrated!');
   console.log('   It will show when your app starts.');
   console.log('');
-  console.log('📚 For detailed documentation, see: APP_ICON_CONFIG.md');
+  console.log('📚 For detailed documentation, see: docs/APP_ICON_CONFIG.md');
   console.log('');
 }
 

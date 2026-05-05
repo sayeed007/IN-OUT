@@ -169,9 +169,9 @@ const SplashScreen: React.FC<SplashScreenProps> = ({
 
               {/* App Name and Tagline */}
               <Animated.View style={[{ opacity: textOpacity }, styles.textContainer]}>
-                <Text style={styles.appName}>FinanceApp</Text>
+                <Text style={styles.appName}>IN-OUT</Text>
                 <Text style={styles.tagline}>
-                  Smart Money Management
+                  Offline Money Management
                 </Text>
               </Animated.View>
             </View>
@@ -179,7 +179,7 @@ const SplashScreen: React.FC<SplashScreenProps> = ({
             {/* Version Info */}
             <Animated.View style={[styles.versionContainer, { opacity: textOpacity }]}>
               <Text style={styles.version}>Version 1.0.0</Text>
-              <Text style={styles.copyright}>© 2025 FinanceApp</Text>
+              <Text style={styles.copyright}>© 2026 IN-OUT</Text>
             </Animated.View>
           </LinearGradient>
         </Animated.View>

@@ -23,18 +23,18 @@ function loadExistingConfig() {
     return JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
   }
   return {
-    app_name: "FinanceApp",
+    app_name: "IN-OUT",
     icon: {
       background_color: "#1E40AF",
       accent_color: "#3B82F6",
       text_color: "#FFFFFF",
-      symbol: "₱",
+      symbol: "৳",
       use_gradient: true,
       rounded_corners: true
     },
     source_icon: "assets/icon-source.png",
     output_directories: {
-      ios: "ios/FinanceApp/Images.xcassets/AppIcon.appiconset/",
+      ios: "ios/in_out/Images.xcassets/AppIcon.appiconset/",
       android: "android/app/src/main/res/"
     }
   };
@@ -50,7 +50,7 @@ function validateColor(color) {
 
 async function main() {
   console.log('\n🎨 App Icon Configuration');
-  console.log('=' * 30);
+  console.log('='.repeat(30));
 
   const config = loadExistingConfig();
 
@@ -133,7 +133,7 @@ async function main() {
     }
   }
 
-  console.log('\n📖 See APP_ICON_CONFIG.md for more details.');
+  console.log('\n📖 See docs/APP_ICON_CONFIG.md for more details.');
   rl.close();
 }
 

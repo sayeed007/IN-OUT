@@ -380,6 +380,8 @@ export const TransactionListScreen: React.FC = () => {
                 },
               ]}
               activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel={showFilters ? 'Hide transaction filters' : 'Show transaction filters'}
             >
               <Icon
                 name="options"
@@ -466,6 +468,8 @@ export const TransactionListScreen: React.FC = () => {
                   { borderColor: theme.colors.primary[500] },
                 ]}
                 activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="Clear transaction filters"
               >
                 <Text
                   style={[

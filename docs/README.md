@@ -3,8 +3,8 @@
 This folder contains both current handoff docs and older planning/setup notes.
 Do not assume every file here reflects the current code.
 
-Last refreshed: 2026-05-05 after the currency, onboarding, dependency audit,
-and UX consistency batch.
+Last refreshed: 2026-05-06 after the accessibility, orientation, store asset,
+and device QA tracking batch.
 
 ## Current Docs
 
@@ -15,6 +15,10 @@ and UX consistency batch.
 | `README.md` | current | This docs index. |
 | `PROJECT_STRUCTURE.md` | refreshed | Concise current repository structure. |
 | `CLOUD_BACKUP_SETUP.md` | refreshed | Current Google Drive backup status and risks. |
+| `ACCESSIBILITY_QA_CHECKLIST.md` | current | Manual TalkBack/VoiceOver coverage for production accessibility review. |
+| `DEVICE_QA_CHECKLIST.md` | current | Real-device export/share, Google Drive, build, and orientation QA checklist. |
+| `STORE_RELEASE_CHECKLIST.md` | current | Store asset, listing, privacy disclosure, screenshot, and release gate checklist. |
+| `APP_ICON_CONFIG.md` | refreshed | Current icon generation commands and active Android/iOS asset paths. |
 
 ## Historical Or Needs Verification
 
@@ -22,7 +26,6 @@ and UX consistency batch.
 | --- | --- | --- |
 | `IncomeExpenseApp_Unified_Requirements.md` | historical product spec | Useful for product intent, but it includes features not fully implemented. |
 | `app_folder_structure.md` | stale | Mentions paths/files that no longer match the repo. Use `PROJECT_STRUCTURE.md` instead. |
-| `APP_ICON_CONFIG.md` | needs verification | Icon/splash commands and paths may be stale. Verify scripts and native asset paths before using. |
 | `BRANDING_COMPLETE.md` | stale | Mentions old `FinanceApp` branding and generated files that may not match the current app. |
 | `how_to_kill_running_port.md` | utility note | Still useful as a local dev note, not project architecture. |
 

@@ -43,10 +43,10 @@ not as a complete file listing.
 | Path                                          | Notes                                                                                                                                 |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `android/app/build.gradle`                    | Debug signing now uses `debug.keystore`; release signing expects secure `INOUT_RELEASE_*` Gradle properties or environment variables. |
-| `android/app/src/main/AndroidManifest.xml`    | Permissions and backup behavior should be reviewed before release.                                                                    |
+| `android/app/src/main/AndroidManifest.xml`    | Permissions, backup behavior, and portrait-only orientation should be reviewed before release.                                         |
 | `android/app/src/main/res/values/strings.xml` | Android display name is `IN-OUT`.                                                                                                     |
 | `ios/in_out.xcodeproj/project.pbxproj`        | iOS bundle identifier is `com.inout.app`; target/project names still follow the original RN template.                                 |
-| `ios/in_out/Info.plist`                       | iOS display name, Google URL scheme, orientation support, and font registration.                                                      |
+| `ios/in_out/Info.plist`                       | iOS display name, Google URL scheme, portrait-only orientation support, and font registration.                                         |
 | `ios/in_out/PrivacyInfo.xcprivacy`            | Privacy manifest must match final data usage.                                                                                         |
 
 ## Architecture Hotspots
@@ -66,3 +66,4 @@ not as a complete file listing.
 - PIN app lock is implemented; biometric support is intentionally not claimed until a native biometric package is wired in.
 - Attachments are in the data model/spec but are not a production-ready feature.
 - Google Drive setup still requires final device verification against real Android/iOS OAuth credentials.
+- The app is intentionally portrait-only until a separate tablet/landscape UI pass is planned and tested.

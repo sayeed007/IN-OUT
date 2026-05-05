@@ -45,6 +45,7 @@ export const GradientHeader: React.FC<GradientHeaderProps> = ({
   ];
 
   const colors = gradientColors || defaultGradientColors;
+  const rightActionLabel = rightText || (rightIcon?.includes('add') ? `Add ${title}` : `${title} action`);
 
   return (
     <>
@@ -65,6 +66,8 @@ export const GradientHeader: React.FC<GradientHeaderProps> = ({
               style={styles.backButton}
               onPress={onBackPress}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
             >
               <Icon name="chevron-back" size={28} color={theme.colors.onPrimary} />
             </TouchableOpacity>
@@ -92,6 +95,8 @@ export const GradientHeader: React.FC<GradientHeaderProps> = ({
               style={styles.headerRightButton}
               onPress={onRightPress}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              accessibilityRole="button"
+              accessibilityLabel={rightActionLabel}
             >
               {rightIcon && (
                 <Icon name={rightIcon} size={24} color={theme.colors.onPrimary} />

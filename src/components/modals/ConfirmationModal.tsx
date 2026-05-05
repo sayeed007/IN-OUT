@@ -89,6 +89,9 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
               ]}
               disabled={loading}
               onPress={onCancel}
+              accessibilityRole="button"
+              accessibilityLabel={cancelText}
+              accessibilityState={{ disabled: loading }}
             >
               <Text
                 style={[
@@ -109,6 +112,9 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
               ]}
               disabled={loading}
               onPress={onConfirm}
+              accessibilityRole="button"
+              accessibilityLabel={confirmText}
+              accessibilityState={{ disabled: loading }}
             >
               <Text style={styles.confirmButtonText}>
                 {loading ? `${confirmText}...` : confirmText}

@@ -72,6 +72,8 @@ const RecentTransactions: React.FC<RecentTransactionsProps> = ({
       ]}
       onPress={() => handleTransactionPress(item)}
       activeOpacity={0.7}
+      accessibilityRole="button"
+      accessibilityLabel={`Open transaction ${getTransactionDescription(item)}`}
     >
       <View style={styles.transactionInfo}>
         <Text style={[styles.transactionNote, { color: theme.colors.text }]}>
@@ -108,6 +110,8 @@ const RecentTransactions: React.FC<RecentTransactionsProps> = ({
       <TouchableOpacity
         onPress={onSeeAll}
         activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel="See all transactions"
       >
         <Text style={[styles.seeAllText, { color: theme.colors.primary[500] }]}>
           See All

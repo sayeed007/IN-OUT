@@ -46,18 +46,18 @@ ANDROID_SIZES = {
 def create_default_config():
     """Create default configuration file."""
     config = {
-        "app_name": "FinanceApp",
+        "app_name": "IN-OUT",
         "icon": {
             "background_color": "#1E40AF",  # Blue
             "accent_color": "#3B82F6",     # Lighter blue
             "text_color": "#FFFFFF",       # White
-            "symbol": "₱",                 # Currency symbol
+            "symbol": "৳",                 # Currency symbol
             "use_gradient": True,
             "rounded_corners": True
         },
         "source_icon": SOURCE_ICON_PATH,
         "output_directories": {
-            "ios": "ios/FinanceApp/Images.xcassets/AppIcon.appiconset/",
+            "ios": "ios/in_out/Images.xcassets/AppIcon.appiconset/",
             "android": "android/app/src/main/res/"
         }
     }

@@ -15,6 +15,9 @@ Before relying on this feature, verify it on a real Android device and a real
 iOS device. The previous version of this doc claimed setup was complete, but
 the current repo does not support that claim.
 
+Use `docs/DEVICE_QA_CHECKLIST.md` as the source of truth for the release-blocking
+Android/iOS Drive backup verification pass.
+
 ## Current Findings
 
 - Google Sign-In uses `GOOGLE_SIGN_IN_CONFIG` from `src/utils/env.ts` for the

@@ -221,7 +221,12 @@ const TransactionDetailScreen: React.FC<Props> = ({ navigation, route }) => {
         showBackButton
         onBackPress={() => navigation.goBack()}
         rightElement={
-          <TouchableOpacity onPress={handleShare} style={styles.shareButton}>
+          <TouchableOpacity
+            onPress={handleShare}
+            style={styles.shareButton}
+            accessibilityRole="button"
+            accessibilityLabel="Share transaction details"
+          >
             <Text style={styles.shareIcon}>📤</Text>
           </TouchableOpacity>
         }

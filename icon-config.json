@@ -1,16 +1,16 @@
 {
-  "app_name": "FinanceApp",
+  "app_name": "IN-OUT",
   "icon": {
     "background_color": "#1E40AF",
     "accent_color": "#3B82F6",
     "text_color": "#FFFFFF",
-    "symbol": "\u20b1",
+    "symbol": "\u09f3",
     "use_gradient": true,
     "rounded_corners": true
   },
   "source_icon": "assets/icon-source.png",
   "output_directories": {
-    "ios": "ios/FinanceApp/Images.xcassets/AppIcon.appiconset/",
+    "ios": "ios/in_out/Images.xcassets/AppIcon.appiconset/",
     "android": "android/app/src/main/res/"
   }
 }

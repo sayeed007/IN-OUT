@@ -225,6 +225,9 @@ const Input = forwardRef<TextInput, InputProps>(({
                     multiline={false}
                     textContentType="none"
                     autoCorrect={false}
+                    accessibilityLabel={props.accessibilityLabel || label || props.placeholder}
+                    accessibilityHint={props.accessibilityHint || helperText}
+                    accessibilityState={{ disabled: props.editable === false }}
                     {...props}
                 />
 
@@ -233,6 +236,9 @@ const Input = forwardRef<TextInput, InputProps>(({
                         onPress={onRightIconPress}
                         disabled={!onRightIconPress}
                         style={styles.rightIconContainer}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${label || props.placeholder || 'Input'} action`}
+                        accessibilityState={{ disabled: !onRightIconPress }}
                     >
                         <Icon
                             name={rightIcon}

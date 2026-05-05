@@ -190,6 +190,9 @@ const Chip: React.FC<ChipProps> = ({
             onPress={handlePress}
             onPressIn={handlePressIn}
             onPressOut={handlePressOut}
+            accessibilityRole={onPress ? 'button' : 'text'}
+            accessibilityLabel={label}
+            accessibilityState={{ disabled, selected }}
             style={[
                 getChipStyle(),
                 animatedStyle,
@@ -224,6 +227,9 @@ const Chip: React.FC<ChipProps> = ({
                     onPress={handleDelete}
                     style={styles.deleteButton}
                     hitSlop={{ top: 5, bottom: 5, left: 5, right: 5 }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove ${label}`}
+                    accessibilityState={{ disabled }}
                 >
                     <Icon
                         name="close"
