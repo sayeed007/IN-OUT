@@ -1,4 +1,4 @@
-package com.in_out
+package com.inout.app
 
 import android.app.Application
 import com.facebook.react.PackageList

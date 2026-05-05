@@ -8,7 +8,9 @@ export const IS_ANDROID = Platform.OS === 'android';
 // API Configuration
 export const API_CONFIG = {
   BASE_URL: IS_DEV
-    ? (IS_ANDROID ? 'http://10.0.2.2:3001' : 'http://localhost:3001')
+    ? IS_ANDROID
+      ? 'http://10.0.2.2:3001'
+      : 'http://localhost:3001'
     : '', // Empty for production (uses local storage)
   TIMEOUT: 10000,
   RETRY_ATTEMPTS: 3,
@@ -27,7 +29,10 @@ export const APP_CONFIG = {
 };
 
 export const GOOGLE_SIGN_IN_CONFIG = {
-  WEB_CLIENT_ID: '1006490267671-n3lnjs2289d780c4f5kj1ilkrp4n87h3.apps.googleusercontent.com',
+  WEB_CLIENT_ID:
+    '1006490267671-n3lnjs2289d780c4f5kj1ilkrp4n87h3.apps.googleusercontent.com',
+  IOS_CLIENT_ID:
+    '1006490267671-n3lnjs2289d780c4f5kj1ilkrp4n87h3.apps.googleusercontent.com',
   SCOPES: ['https://www.googleapis.com/auth/drive.file'],
 };
 

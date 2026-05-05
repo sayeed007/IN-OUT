@@ -36,7 +36,11 @@ const TransactionDetailScreen: React.FC<Props> = ({ navigation, route }) => {
   const [isDeleting, setIsDeleting] = useState(false);
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
 
-  const { data: transaction, isLoading, error } = useGetTransactionQuery(transactionId);
+  const {
+    data: transaction,
+    isLoading,
+    error,
+  } = useGetTransactionQuery(transactionId);
   const { data: accounts = [] } = useGetAccountsQuery();
   const { data: categories = [] } = useGetCategoriesQuery();
   const [deleteTransaction] = useDeleteTransactionMutation();
@@ -76,15 +80,26 @@ const TransactionDetailScreen: React.FC<Props> = ({ navigation, route }) => {
 
     const account = accounts.find(acc => acc.id === transaction.accountId);
     const category = categories.find(cat => cat.id === transaction.categoryId);
-    const accountTo = transaction.accountIdTo ? accounts.find(acc => acc.id === transaction.accountIdTo) : null;
+    const accountTo = transaction.accountIdTo
+      ? accounts.find(acc => acc.id === transaction.accountIdTo)
+      : null;
 
     let message = `Transaction Details:\n\n`;
-    message += `Type: ${transaction.type.charAt(0).toUpperCase() + transaction.type.slice(1)}\n`;
-    message += `Amount: ${formatCurrency(transaction.amount, transaction.currencyCode)}\n`;
-    message += `Date: ${formatDisplayDate(transaction.date)} at ${formatTime(transaction.date)}\n`;
+    message += `Type: ${
+      transaction.type.charAt(0).toUpperCase() + transaction.type.slice(1)
+    }\n`;
+    message += `Amount: ${formatCurrency(
+      transaction.amount,
+      transaction.currencyCode,
+    )}\n`;
+    message += `Date: ${formatDisplayDate(transaction.date)} at ${formatTime(
+      transaction.date,
+    )}\n`;
 
     if (account) {
-      message += `${transaction.type === 'transfer' ? 'From ' : ''}Account: ${account.name}\n`;
+      message += `${transaction.type === 'transfer' ? 'From ' : ''}Account: ${
+        account.name
+      }\n`;
     }
 
     if (accountTo) {
@@ -124,13 +139,23 @@ const TransactionDetailScreen: React.FC<Props> = ({ navigation, route }) => {
   const getAmountDisplay = () => {
     if (!transaction) return '';
 
-    const prefix = transaction.type === 'income' ? '+' : transaction.type === 'expense' ? '-' : '';
-    return `${prefix}${formatCurrency(transaction.amount, transaction.currencyCode)}`;
+    const prefix =
+      transaction.type === 'income'
+        ? '+'
+        : transaction.type === 'expense'
+        ? '-'
+        : '';
+    return `${prefix}${formatCurrency(
+      transaction.amount,
+      transaction.currencyCode,
+    )}`;
   };
 
   if (isLoading) {
     return (
-      <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
+      <View
+        style={[styles.container, { backgroundColor: theme.colors.background }]}
+      >
         <GradientHeader
           title="Transaction Details"
           subtitle="Loading..."
@@ -139,7 +164,9 @@ const TransactionDetailScreen: React.FC<Props> = ({ navigation, route }) => {
         />
         <View style={styles.loadingContainer}>
           <LoadingSpinner size="large" />
-          <Text style={[styles.loadingText, { color: theme.colors.textSecondary }]}>
+          <Text
+            style={[styles.loadingText, { color: theme.colors.textSecondary }]}
+          >
             Loading transaction...
           </Text>
         </View>
@@ -149,7 +176,9 @@ const TransactionDetailScreen: React.FC<Props> = ({ navigation, route }) => {
 
   if (error || !transaction) {
     return (
-      <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
+      <View
+        style={[styles.container, { backgroundColor: theme.colors.background }]}
+      >
         <GradientHeader
           title="Transaction Details"
           subtitle="Error loading transaction"
@@ -171,17 +200,21 @@ const TransactionDetailScreen: React.FC<Props> = ({ navigation, route }) => {
   }
 
   const account = getAccount(transaction.accountId);
-  const accountTo = transaction.accountIdTo ? getAccount(transaction.accountIdTo) : null;
+  const accountTo = transaction.accountIdTo
+    ? getAccount(transaction.accountIdTo)
+    : null;
   const category = getCategory(transaction?.categoryId || '');
-  console.log(category);
 
   const getTransactionSubtitle = () => {
-    const typeText = transaction.type.charAt(0).toUpperCase() + transaction.type.slice(1);
+    const typeText =
+      transaction.type.charAt(0).toUpperCase() + transaction.type.slice(1);
     return `${typeText} - ${formatDisplayDate(transaction.date)}`;
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
+    <View
+      style={[styles.container, { backgroundColor: theme.colors.background }]}
+    >
       <GradientHeader
         title="Transaction Details"
         subtitle={getTransactionSubtitle()}
@@ -194,21 +227,34 @@ const TransactionDetailScreen: React.FC<Props> = ({ navigation, route }) => {
         }
       />
 
-      <ScrollView style={styles.content} contentContainerStyle={styles.scrollContent}>
+      <ScrollView
+        style={styles.content}
+        contentContainerStyle={styles.scrollContent}
+      >
         {/* Main Transaction Info */}
         <Card style={styles.mainCard}>
           <View style={styles.amountSection}>
             <Text
               style={[
                 styles.amountText,
-                { color: getTransactionTypeColor(transaction.type) }
+                { color: getTransactionTypeColor(transaction.type) },
               ]}
             >
               {getAmountDisplay()}
             </Text>
             <Chip
-              label={transaction.type.charAt(0).toUpperCase() + transaction.type.slice(1)}
-              style={StyleSheet.flatten([styles.typeChip, { backgroundColor: `${getTransactionTypeColor(transaction.type) + 15}` }])}
+              label={
+                transaction.type.charAt(0).toUpperCase() +
+                transaction.type.slice(1)
+              }
+              style={StyleSheet.flatten([
+                styles.typeChip,
+                {
+                  backgroundColor: `${
+                    getTransactionTypeColor(transaction.type) + 15
+                  }`,
+                },
+              ])}
               textStyle={{ color: getTransactionTypeColor(transaction.type) }}
             />
           </View>
@@ -217,7 +263,9 @@ const TransactionDetailScreen: React.FC<Props> = ({ navigation, route }) => {
             <Text style={[styles.dateText, { color: theme.colors.text }]}>
               {formatDisplayDate(transaction.date)}
             </Text>
-            <Text style={[styles.timeText, { color: theme.colors.textSecondary }]}>
+            <Text
+              style={[styles.timeText, { color: theme.colors.textSecondary }]}
+            >
               {formatTime(transaction.date)}
             </Text>
           </View>
@@ -231,29 +279,62 @@ const TransactionDetailScreen: React.FC<Props> = ({ navigation, route }) => {
 
           <View style={styles.accountSection}>
             <View style={styles.accountInfo}>
-              <Text style={[styles.accountLabel, { color: theme.colors.textSecondary }]}>
+              <Text
+                style={[
+                  styles.accountLabel,
+                  { color: theme.colors.textSecondary },
+                ]}
+              >
                 {transaction.type === 'transfer' ? 'From' : 'Account'}
               </Text>
               <Text style={[styles.accountName, { color: theme.colors.text }]}>
                 {account?.name || 'Unknown Account'}
               </Text>
-              <Text style={[styles.accountType, { color: theme.colors.textSecondary }]}>
-                {account?.type.charAt(0).toUpperCase() + (account?.type.slice(1) || '')}
+              <Text
+                style={[
+                  styles.accountType,
+                  { color: theme.colors.textSecondary },
+                ]}
+              >
+                {account?.type.charAt(0).toUpperCase() +
+                  (account?.type.slice(1) || '')}
               </Text>
             </View>
 
             {transaction.type === 'transfer' && accountTo && (
               <>
                 <View style={styles.transferArrow}>
-                  <Text style={[styles.arrowText, { color: theme.colors.textSecondary }]}>→</Text>
+                  <Text
+                    style={[
+                      styles.arrowText,
+                      { color: theme.colors.textSecondary },
+                    ]}
+                  >
+                    →
+                  </Text>
                 </View>
                 <View style={styles.accountInfo}>
-                  <Text style={[styles.accountLabel, { color: theme.colors.textSecondary }]}>To</Text>
-                  <Text style={[styles.accountName, { color: theme.colors.text }]}>
+                  <Text
+                    style={[
+                      styles.accountLabel,
+                      { color: theme.colors.textSecondary },
+                    ]}
+                  >
+                    To
+                  </Text>
+                  <Text
+                    style={[styles.accountName, { color: theme.colors.text }]}
+                  >
                     {accountTo.name}
                   </Text>
-                  <Text style={[styles.accountType, { color: theme.colors.textSecondary }]}>
-                    {accountTo.type.charAt(0).toUpperCase() + accountTo.type.slice(1)}
+                  <Text
+                    style={[
+                      styles.accountType,
+                      { color: theme.colors.textSecondary },
+                    ]}
+                  >
+                    {accountTo.type.charAt(0).toUpperCase() +
+                      accountTo.type.slice(1)}
                   </Text>
                 </View>
               </>
@@ -264,17 +345,32 @@ const TransactionDetailScreen: React.FC<Props> = ({ navigation, route }) => {
         {/* Category Information */}
         {transaction.type !== 'transfer' && category && (
           <Card style={styles.card}>
-            <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>Category</Text>
+            <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
+              Category
+            </Text>
             <View style={styles.categorySection}>
-              <View style={[styles.categoryIcon, { backgroundColor: category.color + '20' }]}>
+              <View
+                style={[
+                  styles.categoryIcon,
+                  { backgroundColor: category.color + '20' },
+                ]}
+              >
                 <Icon name={category.icon} size={24} color={category.color} />
               </View>
               <View style={styles.categoryInfo}>
-                <Text style={[styles.categoryName, { color: theme.colors.text }]}>
+                <Text
+                  style={[styles.categoryName, { color: theme.colors.text }]}
+                >
                   {category.name}
                 </Text>
-                <Text style={[styles.categoryType, { color: theme.colors.textSecondary }]}>
-                  {category.type.charAt(0).toUpperCase() + category.type.slice(1)}
+                <Text
+                  style={[
+                    styles.categoryType,
+                    { color: theme.colors.textSecondary },
+                  ]}
+                >
+                  {category.type.charAt(0).toUpperCase() +
+                    category.type.slice(1)}
                 </Text>
               </View>
             </View>
@@ -284,7 +380,9 @@ const TransactionDetailScreen: React.FC<Props> = ({ navigation, route }) => {
         {/* Note */}
         {transaction.note && (
           <Card style={styles.card}>
-            <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>Note</Text>
+            <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
+              Note
+            </Text>
             <Text style={[styles.noteText, { color: theme.colors.text }]}>
               {transaction.note}
             </Text>
@@ -294,14 +392,12 @@ const TransactionDetailScreen: React.FC<Props> = ({ navigation, route }) => {
         {/* Tags */}
         {transaction.tags.length > 0 && (
           <Card style={styles.card}>
-            <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>Tags</Text>
+            <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
+              Tags
+            </Text>
             <View style={styles.tagsContainer}>
               {transaction.tags.map((tag, index) => (
-                <Chip
-                  key={index}
-                  label={tag}
-                  style={styles.tagChip}
-                />
+                <Chip key={index} label={tag} style={styles.tagChip} />
               ))}
             </View>
           </Card>
@@ -309,30 +405,53 @@ const TransactionDetailScreen: React.FC<Props> = ({ navigation, route }) => {
 
         {/* Transaction Metadata */}
         <Card style={styles.card}>
-          <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>Details</Text>
+          <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
+            Details
+          </Text>
           <View style={styles.metadataContainer}>
             <View style={styles.metadataRow}>
-              <Text style={[styles.metadataLabel, { color: theme.colors.textSecondary }]}>
+              <Text
+                style={[
+                  styles.metadataLabel,
+                  { color: theme.colors.textSecondary },
+                ]}
+              >
                 Transaction ID
               </Text>
-              <Text style={[styles.metadataValue, { color: theme.colors.text }]}>
+              <Text
+                style={[styles.metadataValue, { color: theme.colors.text }]}
+              >
                 {transaction.id.slice(-8)}
               </Text>
             </View>
             <View style={styles.metadataRow}>
-              <Text style={[styles.metadataLabel, { color: theme.colors.textSecondary }]}>
+              <Text
+                style={[
+                  styles.metadataLabel,
+                  { color: theme.colors.textSecondary },
+                ]}
+              >
                 Created
               </Text>
-              <Text style={[styles.metadataValue, { color: theme.colors.text }]}>
+              <Text
+                style={[styles.metadataValue, { color: theme.colors.text }]}
+              >
                 {formatDisplayDate(transaction.createdAt)}
               </Text>
             </View>
             {transaction.createdAt !== transaction.updatedAt && (
               <View style={styles.metadataRow}>
-                <Text style={[styles.metadataLabel, { color: theme.colors.textSecondary }]}>
+                <Text
+                  style={[
+                    styles.metadataLabel,
+                    { color: theme.colors.textSecondary },
+                  ]}
+                >
                   Last Modified
                 </Text>
-                <Text style={[styles.metadataValue, { color: theme.colors.text }]}>
+                <Text
+                  style={[styles.metadataValue, { color: theme.colors.text }]}
+                >
                   {formatDisplayDate(transaction.updatedAt)}
                 </Text>
               </View>
@@ -342,13 +461,15 @@ const TransactionDetailScreen: React.FC<Props> = ({ navigation, route }) => {
       </ScrollView>
 
       {/* Action Buttons */}
-      <View style={[
-        styles.actionButtons,
-        {
-          backgroundColor: theme.colors.surface,
-          borderTopColor: theme.colors.border
-        }
-      ]}>
+      <View
+        style={[
+          styles.actionButtons,
+          {
+            backgroundColor: theme.colors.surface,
+            borderTopColor: theme.colors.border,
+          },
+        ]}
+      >
         <Button
           title="Edit"
           onPress={handleEdit}

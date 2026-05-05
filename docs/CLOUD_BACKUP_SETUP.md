@@ -18,7 +18,8 @@ the current repo does not support that claim.
 ## Current Findings
 
 - Google Sign-In uses `GOOGLE_SIGN_IN_CONFIG` from `src/utils/env.ts` for the
-  web client ID and Drive file scope.
+  web/iOS client IDs and Drive file scope.
+- Current package/bundle IDs are `com.inout.app` on Android and iOS.
 - The current Drive API flow does not use Firebase, so
   `android/app/google-services.json` is not required by this repo.
 - Android debug signing now validates with `debug.keystore`.
@@ -37,23 +38,23 @@ the current repo does not support that claim.
 
 ## Production Risks
 
-| Risk | Impact |
-| --- | --- |
-| Forgotten backup passphrase | Passphrase-protected backups cannot be recovered if the user forgets the passphrase. |
-| Restore validation gaps | Restore has basic shape validation; migration/version compatibility still needs stronger tests for old backups. |
-| Stale setup docs | Google/Firebase console setup may not match current package/signing config. |
-| Missing iOS URL scheme | Google Sign-In may fail on iOS until URL schemes are configured. |
+| Risk                        | Impact                                                                                                          |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Forgotten backup passphrase | Passphrase-protected backups cannot be recovered if the user forgets the passphrase.                            |
+| Restore validation gaps     | Restore has basic shape validation; migration/version compatibility still needs stronger tests for old backups. |
+| OAuth client mismatch       | Google/Firebase console setup may not match current package/bundle IDs and signing config.                      |
+| Device-only validation      | OAuth, Drive upload, and Drive restore still require real Android/iOS device testing.                           |
 
 ## Required Before Release
 
-1. Fix Android signing/build configuration.
+1. Verify release signing values are present in secure local/CI configuration.
 2. Confirm the final Google OAuth clients for Android and iOS with release
    package/bundle IDs and signing fingerprints.
 3. Add stronger migration handling for old backup versions.
 4. Add restore tests for valid backup, old backup, invalid backup, and cancelled
    restore.
 5. Confirm Android Google setup with final package name and signing fingerprints.
-6. Confirm iOS Google setup with final bundle ID and URL scheme.
+6. Confirm iOS Google setup with final bundle ID, iOS client ID, and URL scheme.
 7. Update privacy policy and store privacy answers to match actual backup data
    behavior.
 

@@ -47,8 +47,9 @@ debug signing validation still need to be kept green:
 - `npm ci` completed.
 - `npm run ts` passed.
 - `npm run lint` passed with only a Baseline data freshness warning.
-- `npx jest --runInBand` passed with 4 test suites and 14 tests.
+- `npx jest --runInBand` passed with 5 test suites and 17 tests.
 - `android\gradlew.bat :app:validateSigningDebug` passed.
+- `android\gradlew.bat :app:compileDebugKotlin` passed.
 - `npm audit` reports 14 vulnerabilities: 1 low, 6 moderate, 6 high, 1 critical.
 
 ## Tech Stack
@@ -114,13 +115,11 @@ Several flows exist but need hardening. The issue board tracks known defects.
 The full tracked list is in `docs/PRODUCTION_ISSUE_BOARD.md`. The top blockers
 are:
 
-1. iOS bundle ID, display name, permissions, and privacy metadata are not
-    release-ready.
-2. Transaction list edit/delete actions and picker cancel behavior still need
-    hardening.
-3. Currency formatting is still inconsistent in several UI/export paths.
-4. Onboarding restart safety and native release QA still need work.
-5. `npm audit` still reports production-relevant dependency risk until triaged.
+1. Currency formatting is still inconsistent in several UI/export paths.
+2. Onboarding can still initialize data before the flow is safely completed.
+3. Docs need one more stale-doc pass after the latest production fixes.
+4. `npm audit` still reports production-relevant dependency risk until triaged.
+5. Real Android/iOS device QA is still needed for export/share and Google Drive.
 
 ## Local Development
 

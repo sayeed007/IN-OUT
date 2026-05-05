@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  GestureResponderEvent,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -21,8 +22,8 @@ interface TransactionItemProps {
 export const TransactionItem: React.FC<TransactionItemProps> = ({
   transaction,
   onPress,
-  onEdit: _onEdit,
-  onDelete: _onDelete,
+  onEdit,
+  onDelete,
   categories = [],
   accounts = [],
 }) => {
@@ -35,21 +36,29 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
     }
 
     if (transaction.categoryId && categories.length > 0) {
-      const category = categories.find(cat => cat.id === transaction.categoryId);
+      const category = categories.find(
+        cat => cat.id === transaction.categoryId,
+      );
       if (category) {
         return category.name;
       }
     }
 
     if (transaction.type === 'transfer' && accounts.length > 0) {
-      const fromAccount = accounts.find(acc => acc.id === transaction.accountId);
-      const toAccount = accounts.find(acc => acc.id === transaction.accountIdTo);
+      const fromAccount = accounts.find(
+        acc => acc.id === transaction.accountId,
+      );
+      const toAccount = accounts.find(
+        acc => acc.id === transaction.accountIdTo,
+      );
       if (fromAccount && toAccount) {
         return `${fromAccount.name} → ${toAccount.name}`;
       }
     }
 
-    return `${transaction.type.charAt(0).toUpperCase() + transaction.type.slice(1)}`;
+    return `${
+      transaction.type.charAt(0).toUpperCase() + transaction.type.slice(1)
+    }`;
   };
 
   const getTransactionIcon = () => {
@@ -84,16 +93,21 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
     return `${prefix}$${absAmount.toFixed(2)}`;
   };
 
-  const handleLongPress = () => {
-    // For now, just trigger onPress - can implement custom modal later if needed
-    onPress();
+  const handleEditPress = (event: GestureResponderEvent) => {
+    event.stopPropagation();
+    onEdit();
+  };
+
+  const handleDeletePress = (event: GestureResponderEvent) => {
+    event.stopPropagation();
+    onDelete();
   };
 
   return (
     <TouchableOpacity
       style={[styles.container, { backgroundColor: theme.colors.surface }]}
       onPress={onPress}
-      onLongPress={handleLongPress}
+      onLongPress={onEdit}
       activeOpacity={0.7}
     >
       {/* Transaction Icon */}
@@ -138,11 +152,13 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
             style={[styles.type, { color: theme.colors.textSecondary }]}
             numberOfLines={1}
           >
-            {transaction.type.charAt(0).toUpperCase() + transaction.type.slice(1)}
+            {transaction.type.charAt(0).toUpperCase() +
+              transaction.type.slice(1)}
             {transaction.tags && transaction.tags.length > 0 && (
               <Text style={[styles.tags, { color: theme.colors.textTertiary }]}>
                 {' • ' + transaction.tags.slice(0, 2).join(', ')}
-                {transaction.tags.length > 2 && ` +${transaction.tags.length - 2} more`}
+                {transaction.tags.length > 2 &&
+                  ` +${transaction.tags.length - 2} more`}
               </Text>
             )}
           </Text>
@@ -158,11 +174,49 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
       {/* Attachment Indicator */}
       {transaction.attachmentIds && transaction.attachmentIds.length > 0 && (
         <View style={styles.attachmentIndicator}>
-          <Text style={[styles.attachmentIcon, { color: theme.colors.textTertiary }]}>
-            📎
-          </Text>
+          <Icon
+            name="attach-outline"
+            size={16}
+            color={theme.colors.textTertiary}
+          />
         </View>
       )}
+
+      <View style={styles.actionsContainer}>
+        <TouchableOpacity
+          style={[
+            styles.actionButton,
+            { backgroundColor: theme.colors.background },
+          ]}
+          onPress={handleEditPress}
+          accessibilityRole="button"
+          accessibilityLabel="Edit transaction"
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
+          <Icon
+            name="create-outline"
+            size={16}
+            color={theme.colors.primary[500]}
+          />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[
+            styles.actionButton,
+            { backgroundColor: theme.colors.background },
+          ]}
+          onPress={handleDeletePress}
+          accessibilityRole="button"
+          accessibilityLabel="Delete transaction"
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
+          <Icon
+            name="trash-outline"
+            size={16}
+            color={theme.colors.error[500]}
+          />
+        </TouchableOpacity>
+      </View>
     </TouchableOpacity>
   );
 };
@@ -230,8 +284,18 @@ const styles = StyleSheet.create({
   attachmentIndicator: {
     marginLeft: 8,
   },
-  attachmentIcon: {
-    fontSize: 10,
+  actionsContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginLeft: 8,
+  },
+  actionButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
 

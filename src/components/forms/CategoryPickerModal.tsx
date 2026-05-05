@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -30,41 +30,51 @@ export const CategoryPickerModal: React.FC<CategoryPickerModalProps> = ({
   selectedCategoryId,
   onSelectCategory,
   onClose,
-  title = 'Select Category'
+  title = 'Select Category',
 }) => {
   const { theme } = useTheme();
   const scrollRef = useRef<ScrollView>(null);
 
-  const activeCategories = categories.filter(category => !category.isArchived);
+  const activeCategories = useMemo(
+    () => categories.filter(category => !category.isArchived),
+    [categories],
+  );
   const [selectedIndex, setSelectedIndex] = useState(() => {
-    const currentIndex = activeCategories.findIndex(category => category.id === selectedCategoryId);
+    const currentIndex = activeCategories.findIndex(
+      category => category.id === selectedCategoryId,
+    );
     return currentIndex !== -1 ? currentIndex : 0;
   });
 
   const getCategoryTypeColor = (type: Category['type']) => {
-    return type === 'income' ? theme.colors.income.main : theme.colors.expense.main;
+    return type === 'income'
+      ? theme.colors.income.main
+      : theme.colors.expense.main;
   };
 
   const handleCategoryScroll = (event: any) => {
     const y = event.nativeEvent.contentOffset.y;
     const index = Math.round(y / ITEM_HEIGHT);
-    const clampedIndex = Math.max(0, Math.min(activeCategories.length - 1, index));
+    const clampedIndex = Math.max(
+      0,
+      Math.min(activeCategories.length - 1, index),
+    );
 
-    if (clampedIndex !== selectedIndex) {
-      setSelectedIndex(clampedIndex);
-      const selectedCategory = activeCategories[clampedIndex];
-      if (selectedCategory) {
-        onSelectCategory(selectedCategory.id);
-      }
-    }
+    setSelectedIndex(clampedIndex);
   };
 
   const handleConfirm = () => {
+    const selectedCategory = activeCategories[selectedIndex];
+    if (selectedCategory) {
+      onSelectCategory(selectedCategory.id);
+    }
     onClose();
   };
 
   useEffect(() => {
-    const currentIndex = activeCategories.findIndex(category => category.id === selectedCategoryId);
+    const currentIndex = activeCategories.findIndex(
+      category => category.id === selectedCategoryId,
+    );
     if (currentIndex !== -1) {
       setSelectedIndex(currentIndex);
     }
@@ -75,7 +85,7 @@ export const CategoryPickerModal: React.FC<CategoryPickerModalProps> = ({
       setTimeout(() => {
         scrollRef.current?.scrollTo({
           y: selectedIndex * ITEM_HEIGHT,
-          animated: false
+          animated: false,
         });
       }, 100);
     }
@@ -92,9 +102,19 @@ export const CategoryPickerModal: React.FC<CategoryPickerModalProps> = ({
           onPress={onClose}
         />
 
-        <View style={[styles.modalContent, { backgroundColor: theme.colors.background }]}>
+        <View
+          style={[
+            styles.modalContent,
+            { backgroundColor: theme.colors.background },
+          ]}
+        >
           {/* Modal Header */}
-          <View style={[styles.modalHeader, { borderBottomColor: theme.colors.border }]}>
+          <View
+            style={[
+              styles.modalHeader,
+              { borderBottomColor: theme.colors.border },
+            ]}
+          >
             <Text style={[styles.modalTitle, { color: theme.colors.text }]}>
               {title}
             </Text>
@@ -107,13 +127,15 @@ export const CategoryPickerModal: React.FC<CategoryPickerModalProps> = ({
             <>
               {/* Wheel Picker */}
               <View style={styles.wheelContainer}>
-                <View style={[
-                  styles.wheelWrapper,
-                  {
-                    backgroundColor: theme.colors.surface,
-                    borderColor: theme.colors.border,
-                  }
-                ]}>
+                <View
+                  style={[
+                    styles.wheelWrapper,
+                    {
+                      backgroundColor: theme.colors.surface,
+                      borderColor: theme.colors.border,
+                    },
+                  ]}
+                >
                   <ScrollView
                     ref={scrollRef}
                     style={styles.wheel}
@@ -132,37 +154,54 @@ export const CategoryPickerModal: React.FC<CategoryPickerModalProps> = ({
                               style={[
                                 styles.wheelItemColorDot,
                                 { backgroundColor: category.color },
-                                isSelected && styles.wheelItemColorDotSelected
+                                isSelected && styles.wheelItemColorDotSelected,
                               ]}
                             />
                             <View style={styles.wheelItemInfo}>
-                              <Text style={StyleSheet.flatten([
-                                styles.wheelItemName,
-                                {
-                                  color: isSelected ? theme.colors.text : theme.colors.textSecondary,
-                                  fontWeight: isSelected ? '600' : '400',
-                                  fontSize: isSelected ? 16 : 14,
-                                }
-                              ])}>
+                              <Text
+                                style={StyleSheet.flatten([
+                                  styles.wheelItemName,
+                                  {
+                                    color: isSelected
+                                      ? theme.colors.text
+                                      : theme.colors.textSecondary,
+                                    fontWeight: isSelected ? '600' : '400',
+                                    fontSize: isSelected ? 16 : 14,
+                                  },
+                                ])}
+                              >
                                 {category.name}
                               </Text>
-                              <Text style={StyleSheet.flatten([
-                                styles.wheelItemType,
-                                {
-                                  color: isSelected ? getCategoryTypeColor(category.type) : theme.colors.textTertiary,
-                                  fontSize: isSelected ? 13 : 11,
-                                  fontWeight: isSelected ? '500' : '400',
-                                }
-                              ])}>
-                                {category.type.charAt(0).toUpperCase() + category.type.slice(1)}
+                              <Text
+                                style={StyleSheet.flatten([
+                                  styles.wheelItemType,
+                                  {
+                                    color: isSelected
+                                      ? getCategoryTypeColor(category.type)
+                                      : theme.colors.textTertiary,
+                                    fontSize: isSelected ? 13 : 11,
+                                    fontWeight: isSelected ? '500' : '400',
+                                  },
+                                ])}
+                              >
+                                {category.type.charAt(0).toUpperCase() +
+                                  category.type.slice(1)}
                               </Text>
                             </View>
                             {category.icon && (
-                              <Text style={StyleSheet.flatten([
-                                styles.wheelItemIcon,
-                                { fontSize: isSelected ? 20 : 16 }
-                              ])}>
-                                <Icon name={category.icon} size={24} color={category.color || theme.colors.textTertiary} />
+                              <Text
+                                style={StyleSheet.flatten([
+                                  styles.wheelItemIcon,
+                                  { fontSize: isSelected ? 20 : 16 },
+                                ])}
+                              >
+                                <Icon
+                                  name={category.icon}
+                                  size={24}
+                                  color={
+                                    category.color || theme.colors.textTertiary
+                                  }
+                                />
                               </Text>
                             )}
                           </View>
@@ -171,40 +210,61 @@ export const CategoryPickerModal: React.FC<CategoryPickerModalProps> = ({
                     })}
                   </ScrollView>
                   {/* Selection overlay */}
-                  <View style={[
-                    styles.selectionOverlay,
-                    {
-                      borderColor: theme.colors.primary[500],
-                      backgroundColor: `${theme.colors.primary[500]}10`,
-                    }
-                  ]} />
+                  <View
+                    style={[
+                      styles.selectionOverlay,
+                      {
+                        borderColor: theme.colors.primary[500],
+                        backgroundColor: `${theme.colors.primary[500]}10`,
+                      },
+                    ]}
+                  />
                 </View>
               </View>
 
               {/* Action Buttons */}
-              <View style={[styles.actions, { borderTopColor: theme.colors.border }]}>
+              <View
+                style={[
+                  styles.actions,
+                  { borderTopColor: theme.colors.border },
+                ]}
+              >
                 <TouchableOpacity
                   style={[
                     styles.cancelButton,
                     {
                       borderColor: theme.colors.border,
                       backgroundColor: theme.colors.surface,
-                    }
+                    },
                   ]}
                   onPress={onClose}
+                  accessibilityRole="button"
+                  accessibilityLabel="Cancel category selection"
                 >
-                  <Text style={[styles.cancelButtonText, { color: theme.colors.textSecondary }]}>
+                  <Text
+                    style={[
+                      styles.cancelButtonText,
+                      { color: theme.colors.textSecondary },
+                    ]}
+                  >
                     Cancel
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[
                     styles.confirmButton,
-                    { backgroundColor: theme.colors.primary[500] }
+                    { backgroundColor: theme.colors.primary[500] },
                   ]}
                   onPress={handleConfirm}
+                  accessibilityRole="button"
+                  accessibilityLabel="Confirm category selection"
                 >
-                  <Text style={[styles.confirmButtonText, { color: theme.colors.onPrimary }]}>
+                  <Text
+                    style={[
+                      styles.confirmButtonText,
+                      { color: theme.colors.onPrimary },
+                    ]}
+                  >
                     Confirm
                   </Text>
                 </TouchableOpacity>
@@ -212,11 +272,22 @@ export const CategoryPickerModal: React.FC<CategoryPickerModalProps> = ({
             </>
           ) : (
             <View style={styles.emptyState}>
-              <Icon name="pricetag-outline" size={48} color={theme.colors.textTertiary} />
-              <Text style={[styles.emptyStateTitle, { color: theme.colors.text }]}>
+              <Icon
+                name="pricetag-outline"
+                size={48}
+                color={theme.colors.textTertiary}
+              />
+              <Text
+                style={[styles.emptyStateTitle, { color: theme.colors.text }]}
+              >
                 No categories found
               </Text>
-              <Text style={[styles.emptyStateSubtitle, { color: theme.colors.textSecondary }]}>
+              <Text
+                style={[
+                  styles.emptyStateSubtitle,
+                  { color: theme.colors.textSecondary },
+                ]}
+              >
                 Add categories in settings to get started
               </Text>
             </View>

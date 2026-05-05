@@ -7,6 +7,7 @@ import { GOOGLE_SIGN_IN_CONFIG } from '../../utils/env';
 // Configure Google Sign-In
 GoogleSignin.configure({
   webClientId: GOOGLE_SIGN_IN_CONFIG.WEB_CLIENT_ID,
+  iosClientId: GOOGLE_SIGN_IN_CONFIG.IOS_CLIENT_ID,
   offlineAccess: true,
   scopes: GOOGLE_SIGN_IN_CONFIG.SCOPES,
 });
@@ -40,7 +41,11 @@ export class GoogleDriveBackupService {
   /**
    * Sign in to Google account
    */
-  static async signIn(): Promise<{ success: boolean; user?: any; error?: string }> {
+  static async signIn(): Promise<{
+    success: boolean;
+    user?: any;
+    error?: string;
+  }> {
     try {
       // Check Play Services availability with options for older devices
       const hasPlayServices = await GoogleSignin.hasPlayServices({
@@ -50,7 +55,8 @@ export class GoogleDriveBackupService {
       if (!hasPlayServices) {
         return {
           success: false,
-          error: 'Google Play Services is not available. Please update Google Play Services.'
+          error:
+            'Google Play Services is not available. Please update Google Play Services.',
         };
       }
 
@@ -75,7 +81,7 @@ export class GoogleDriveBackupService {
           console.error('Invalid user data structure:', userInfo);
           return {
             success: false,
-            error: 'Failed to retrieve user information. Please try again.'
+            error: 'Failed to retrieve user information. Please try again.',
           };
         }
 
@@ -87,7 +93,7 @@ export class GoogleDriveBackupService {
       console.error('Unexpected sign-in response:', userInfo);
       return {
         success: false,
-        error: 'Unexpected sign-in response. Please try again.'
+        error: 'Unexpected sign-in response. Please try again.',
       };
     } catch (error: any) {
       console.error('Google sign-in error:', error);
@@ -100,15 +106,18 @@ export class GoogleDriveBackupService {
       if (error.code === '-5' || error.code === '12501') {
         errorMessage = 'Sign-in cancelled by user';
       } else if (error.code === '10') {
-        errorMessage = 'Developer error: OAuth client configuration is incorrect. Please check SHA-1 certificates and Web Client ID.';
+        errorMessage =
+          'Developer error: OAuth client configuration is incorrect. Please check SHA-1 certificates and Web Client ID.';
       } else if (error.code === '12500') {
-        errorMessage = 'Google Sign-In service error. Please ensure you are connected to the internet and try again.';
+        errorMessage =
+          'Google Sign-In service error. Please ensure you are connected to the internet and try again.';
       } else if (error.code === '7') {
         errorMessage = 'Network error. Please check your internet connection.';
       } else if (error.code === '12502') {
         errorMessage = 'Sign-in cancelled or connection error.';
       } else if (error.message && error.message.includes('DEVELOPER_ERROR')) {
-        errorMessage = 'Configuration error: Please ensure SHA-1 certificate is added to Google Cloud Console for this device.';
+        errorMessage =
+          'Configuration error: Please ensure SHA-1 certificate is added to Google Cloud Console for this device.';
       }
 
       return { success: false, error: errorMessage };
@@ -156,7 +165,14 @@ export class GoogleDriveBackupService {
   /**
    * Upload backup to Google Drive
    */
-  static async uploadBackup(passphrase?: string): Promise<{ success: boolean; fileId?: string; fileName?: string; error?: string }> {
+  static async uploadBackup(
+    passphrase?: string,
+  ): Promise<{
+    success: boolean;
+    fileId?: string;
+    fileName?: string;
+    error?: string;
+  }> {
     try {
       // Check if signed in
       const isSignedIn = await this.isSignedIn();
@@ -165,7 +181,9 @@ export class GoogleDriveBackupService {
       }
 
       // Create backup file locally first
-      const backupResult = await DataManagementService.backupAllData({ passphrase });
+      const backupResult = await DataManagementService.backupAllData({
+        passphrase,
+      });
 
       // Get access token
       const accessToken = await this.getAccessToken();
@@ -199,11 +217,11 @@ export class GoogleDriveBackupService {
         {
           method: 'POST',
           headers: {
-            'Authorization': `Bearer ${accessToken}`,
+            Authorization: `Bearer ${accessToken}`,
             'Content-Type': `multipart/related; boundary=${boundary}`,
           },
           body: multipartRequestBody,
-        }
+        },
       );
 
       if (!response.ok) {
@@ -211,11 +229,20 @@ export class GoogleDriveBackupService {
         const errorMessage = errorData.error?.message || 'Upload failed';
 
         // Handle specific Google Drive errors
-        if (errorMessage.includes('storage quota') || errorMessage.includes('storageQuotaExceeded')) {
+        if (
+          errorMessage.includes('storage quota') ||
+          errorMessage.includes('storageQuotaExceeded')
+        ) {
           throw new Error('QUOTA_EXCEEDED');
-        } else if (errorMessage.includes('rate limit') || errorMessage.includes('rateLimitExceeded')) {
+        } else if (
+          errorMessage.includes('rate limit') ||
+          errorMessage.includes('rateLimitExceeded')
+        ) {
           throw new Error('RATE_LIMIT');
-        } else if (errorMessage.includes('invalid') && errorMessage.includes('credentials')) {
+        } else if (
+          errorMessage.includes('invalid') &&
+          errorMessage.includes('credentials')
+        ) {
           throw new Error('AUTH_ERROR');
         } else {
           throw new Error(errorMessage);
@@ -243,11 +270,14 @@ export class GoogleDriveBackupService {
       let userMessage = 'Failed to upload backup to Google Drive';
 
       if (error.message === 'QUOTA_EXCEEDED') {
-        userMessage = 'Your Google Drive storage is full. Please free up space and try again.';
+        userMessage =
+          'Your Google Drive storage is full. Please free up space and try again.';
       } else if (error.message === 'RATE_LIMIT') {
-        userMessage = 'Too many requests. Please wait a few minutes and try again.';
+        userMessage =
+          'Too many requests. Please wait a few minutes and try again.';
       } else if (error.message === 'AUTH_ERROR') {
-        userMessage = 'Authentication error. Please sign out and sign in again.';
+        userMessage =
+          'Authentication error. Please sign out and sign in again.';
       } else if (error.message.includes('Network request failed')) {
         userMessage = 'Network error. Please check your internet connection.';
       } else if (error.message) {
@@ -264,7 +294,11 @@ export class GoogleDriveBackupService {
   /**
    * List backups from Google Drive
    */
-  static async listBackups(): Promise<{ success: boolean; files?: GoogleDriveFile[]; error?: string }> {
+  static async listBackups(): Promise<{
+    success: boolean;
+    files?: GoogleDriveFile[];
+    error?: string;
+  }> {
     try {
       // Check if signed in
       const isSignedIn = await this.isSignedIn();
@@ -276,23 +310,30 @@ export class GoogleDriveBackupService {
       const accessToken = await this.getAccessToken();
 
       // Query for backup files (JSON files created by this app)
-      const query = "mimeType='application/json' and name contains 'financial_backup'";
+      const query =
+        "mimeType='application/json' and name contains 'financial_backup'";
 
       const response = await fetch(
-        `${this.DRIVE_API_URL}/files?q=${encodeURIComponent(query)}&fields=files(id,name,mimeType,createdTime,modifiedTime,size)&orderBy=modifiedTime desc`,
+        `${this.DRIVE_API_URL}/files?q=${encodeURIComponent(
+          query,
+        )}&fields=files(id,name,mimeType,createdTime,modifiedTime,size)&orderBy=modifiedTime desc`,
         {
           method: 'GET',
           headers: {
-            'Authorization': `Bearer ${accessToken}`,
+            Authorization: `Bearer ${accessToken}`,
           },
-        }
+        },
       );
 
       if (!response.ok) {
         const errorData = await response.json();
-        const errorMessage = errorData.error?.message || 'Failed to list backups';
+        const errorMessage =
+          errorData.error?.message || 'Failed to list backups';
 
-        if (errorMessage.includes('invalid') && errorMessage.includes('credentials')) {
+        if (
+          errorMessage.includes('invalid') &&
+          errorMessage.includes('credentials')
+        ) {
           throw new Error('AUTH_ERROR');
         } else {
           throw new Error(errorMessage);
@@ -311,7 +352,8 @@ export class GoogleDriveBackupService {
       let userMessage = 'Failed to list backups from Google Drive';
 
       if (error.message === 'AUTH_ERROR') {
-        userMessage = 'Authentication error. Please sign out and sign in again.';
+        userMessage =
+          'Authentication error. Please sign out and sign in again.';
       } else if (error.message.includes('Network request failed')) {
         userMessage = 'Network error. Please check your internet connection.';
       } else if (error.message) {
@@ -328,7 +370,10 @@ export class GoogleDriveBackupService {
   /**
    * Download and restore backup from Google Drive
    */
-  static async restoreBackup(fileId: string, passphrase?: string): Promise<{ success: boolean; error?: string }> {
+  static async restoreBackup(
+    fileId: string,
+    passphrase?: string,
+  ): Promise<{ success: boolean; error?: string }> {
     try {
       // Check if signed in
       const isSignedIn = await this.isSignedIn();
@@ -345,18 +390,24 @@ export class GoogleDriveBackupService {
         {
           method: 'GET',
           headers: {
-            'Authorization': `Bearer ${accessToken}`,
+            Authorization: `Bearer ${accessToken}`,
           },
-        }
+        },
       );
 
       if (!response.ok) {
         const errorData = await response.json();
         const errorMessage = errorData.error?.message || 'Download failed';
 
-        if (errorMessage.includes('invalid') && errorMessage.includes('credentials')) {
+        if (
+          errorMessage.includes('invalid') &&
+          errorMessage.includes('credentials')
+        ) {
           throw new Error('AUTH_ERROR');
-        } else if (errorMessage.includes('not found') || errorMessage.includes('File not found')) {
+        } else if (
+          errorMessage.includes('not found') ||
+          errorMessage.includes('File not found')
+        ) {
           throw new Error('FILE_NOT_FOUND');
         } else {
           throw new Error(errorMessage);
@@ -364,7 +415,10 @@ export class GoogleDriveBackupService {
       }
 
       const backupContent = await response.text();
-      const backupData = await DataManagementService.parseBackupContent(backupContent, passphrase);
+      const backupData = await DataManagementService.parseBackupContent(
+        backupContent,
+        passphrase,
+      );
 
       await DataManagementService.restoreBackupData(backupData);
 
@@ -375,18 +429,21 @@ export class GoogleDriveBackupService {
       let userMessage = 'Failed to restore backup from Google Drive';
 
       if (error.message === 'AUTH_ERROR') {
-        userMessage = 'Authentication error. Please sign out and sign in again.';
+        userMessage =
+          'Authentication error. Please sign out and sign in again.';
       } else if (error.message === 'FILE_NOT_FOUND') {
         userMessage = 'Backup file not found. It may have been deleted.';
       } else if (error.message.includes('Network request failed')) {
         userMessage = 'Network error. Please check your internet connection.';
       } else if (error.message.includes('Invalid backup data structure')) {
-        userMessage = 'Invalid backup file. The file may be corrupted or incompatible.';
+        userMessage =
+          'Invalid backup file. The file may be corrupted or incompatible.';
       } else if (
         error.message.includes('integrity check') ||
         error.message.includes('decrypted')
       ) {
-        userMessage = 'Unable to decrypt backup. Check the backup passphrase and try again.';
+        userMessage =
+          'Unable to decrypt backup. Check the backup passphrase and try again.';
       } else if (error.message) {
         userMessage = error.message;
       }
@@ -401,7 +458,9 @@ export class GoogleDriveBackupService {
   /**
    * Delete backup from Google Drive
    */
-  static async deleteBackup(fileId: string): Promise<{ success: boolean; error?: string }> {
+  static async deleteBackup(
+    fileId: string,
+  ): Promise<{ success: boolean; error?: string }> {
     try {
       // Check if signed in
       const isSignedIn = await this.isSignedIn();
@@ -412,23 +471,26 @@ export class GoogleDriveBackupService {
       // Get access token
       const accessToken = await this.getAccessToken();
 
-      const response = await fetch(
-        `${this.DRIVE_API_URL}/files/${fileId}`,
-        {
-          method: 'DELETE',
-          headers: {
-            'Authorization': `Bearer ${accessToken}`,
-          },
-        }
-      );
+      const response = await fetch(`${this.DRIVE_API_URL}/files/${fileId}`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      });
 
       if (!response.ok) {
         const errorData = await response.json();
         const errorMessage = errorData.error?.message || 'Delete failed';
 
-        if (errorMessage.includes('invalid') && errorMessage.includes('credentials')) {
+        if (
+          errorMessage.includes('invalid') &&
+          errorMessage.includes('credentials')
+        ) {
           throw new Error('AUTH_ERROR');
-        } else if (errorMessage.includes('not found') || errorMessage.includes('File not found')) {
+        } else if (
+          errorMessage.includes('not found') ||
+          errorMessage.includes('File not found')
+        ) {
           throw new Error('FILE_NOT_FOUND');
         } else {
           throw new Error(errorMessage);
@@ -442,9 +504,11 @@ export class GoogleDriveBackupService {
       let userMessage = 'Failed to delete backup from Google Drive';
 
       if (error.message === 'AUTH_ERROR') {
-        userMessage = 'Authentication error. Please sign out and sign in again.';
+        userMessage =
+          'Authentication error. Please sign out and sign in again.';
       } else if (error.message === 'FILE_NOT_FOUND') {
-        userMessage = 'Backup file not found. It may have already been deleted.';
+        userMessage =
+          'Backup file not found. It may have already been deleted.';
       } else if (error.message.includes('Network request failed')) {
         userMessage = 'Network error. Please check your internet connection.';
       } else if (error.message) {

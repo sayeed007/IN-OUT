@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -32,37 +32,45 @@ export const AccountPickerModal: React.FC<AccountPickerModalProps> = ({
   selectedAccountId,
   onSelectAccount,
   onClose,
-  title = 'Select Account'
+  title = 'Select Account',
 }) => {
   const { theme } = useTheme();
   const scrollRef = useRef<ScrollView>(null);
 
-  const activeAccounts = accounts.filter(account => !account.isArchived);
+  const activeAccounts = useMemo(
+    () => accounts.filter(account => !account.isArchived),
+    [accounts],
+  );
   const [selectedIndex, setSelectedIndex] = useState(() => {
-    const currentIndex = activeAccounts.findIndex(account => account.id === selectedAccountId);
+    const currentIndex = activeAccounts.findIndex(
+      account => account.id === selectedAccountId,
+    );
     return currentIndex !== -1 ? currentIndex : 0;
   });
 
   const handleAccountScroll = (event: any) => {
     const y = event.nativeEvent.contentOffset.y;
     const index = Math.round(y / ITEM_HEIGHT);
-    const clampedIndex = Math.max(0, Math.min(activeAccounts.length - 1, index));
+    const clampedIndex = Math.max(
+      0,
+      Math.min(activeAccounts.length - 1, index),
+    );
 
-    if (clampedIndex !== selectedIndex) {
-      setSelectedIndex(clampedIndex);
-      const selectedAccount = activeAccounts[clampedIndex];
-      if (selectedAccount) {
-        onSelectAccount(selectedAccount.id);
-      }
-    }
+    setSelectedIndex(clampedIndex);
   };
 
   const handleConfirm = () => {
+    const selectedAccount = activeAccounts[selectedIndex];
+    if (selectedAccount) {
+      onSelectAccount(selectedAccount.id);
+    }
     onClose();
   };
 
   useEffect(() => {
-    const currentIndex = activeAccounts.findIndex(account => account.id === selectedAccountId);
+    const currentIndex = activeAccounts.findIndex(
+      account => account.id === selectedAccountId,
+    );
     if (currentIndex !== -1) {
       setSelectedIndex(currentIndex);
     }
@@ -73,7 +81,7 @@ export const AccountPickerModal: React.FC<AccountPickerModalProps> = ({
       setTimeout(() => {
         scrollRef.current?.scrollTo({
           y: selectedIndex * ITEM_HEIGHT,
-          animated: false
+          animated: false,
         });
       }, 100);
     }
@@ -90,9 +98,19 @@ export const AccountPickerModal: React.FC<AccountPickerModalProps> = ({
           onPress={onClose}
         />
 
-        <View style={[styles.modalContent, { backgroundColor: theme.colors.background }]}>
+        <View
+          style={[
+            styles.modalContent,
+            { backgroundColor: theme.colors.background },
+          ]}
+        >
           {/* Modal Header */}
-          <View style={[styles.modalHeader, { borderBottomColor: theme.colors.border }]}>
+          <View
+            style={[
+              styles.modalHeader,
+              { borderBottomColor: theme.colors.border },
+            ]}
+          >
             <Text style={[styles.modalTitle, { color: theme.colors.text }]}>
               {title}
             </Text>
@@ -105,13 +123,15 @@ export const AccountPickerModal: React.FC<AccountPickerModalProps> = ({
             <>
               {/* Wheel Picker */}
               <View style={styles.wheelContainer}>
-                <View style={[
-                  styles.wheelWrapper,
-                  {
-                    backgroundColor: theme.colors.surface,
-                    borderColor: theme.colors.border,
-                  }
-                ]}>
+                <View
+                  style={[
+                    styles.wheelWrapper,
+                    {
+                      backgroundColor: theme.colors.surface,
+                      borderColor: theme.colors.border,
+                    },
+                  ]}
+                >
                   <ScrollView
                     ref={scrollRef}
                     style={styles.wheel}
@@ -129,28 +149,43 @@ export const AccountPickerModal: React.FC<AccountPickerModalProps> = ({
                             <Icon
                               name={getAccountTypeIcon(account.type)}
                               size={isSelected ? 20 : 16}
-                              color={isSelected ? theme.colors.primary[500] : theme.colors.textSecondary}
+                              color={
+                                isSelected
+                                  ? theme.colors.primary[500]
+                                  : theme.colors.textSecondary
+                              }
                               style={styles.wheelItemIcon}
                             />
                             <View style={styles.wheelItemInfo}>
-                              <Text style={StyleSheet.flatten([
-                                styles.wheelItemName,
-                                {
-                                  color: isSelected ? theme.colors.text : theme.colors.textSecondary,
-                                  fontWeight: isSelected ? '600' : '400',
-                                  fontSize: isSelected ? 16 : 14,
-                                }
-                              ])}>
+                              <Text
+                                style={StyleSheet.flatten([
+                                  styles.wheelItemName,
+                                  {
+                                    color: isSelected
+                                      ? theme.colors.text
+                                      : theme.colors.textSecondary,
+                                    fontWeight: isSelected ? '600' : '400',
+                                    fontSize: isSelected ? 16 : 14,
+                                  },
+                                ])}
+                              >
                                 {account.name}
                               </Text>
-                              <Text style={StyleSheet.flatten([
-                                styles.wheelItemBalance,
-                                {
-                                  color: isSelected ? theme.colors.textSecondary : theme.colors.textTertiary,
-                                  fontSize: isSelected ? 13 : 11,
-                                }
-                              ])}>
-                                {formatCurrency(account.openingBalance, account.currencyCode)}
+                              <Text
+                                style={StyleSheet.flatten([
+                                  styles.wheelItemBalance,
+                                  {
+                                    color: isSelected
+                                      ? theme.colors.textSecondary
+                                      : theme.colors.textTertiary,
+                                    fontSize: isSelected ? 13 : 11,
+                                  },
+                                ])}
+                              >
+                                {formatCurrency(
+                                  account.openingBalance,
+                                  account.currencyCode,
+                                )}
                               </Text>
                             </View>
                           </View>
@@ -159,40 +194,61 @@ export const AccountPickerModal: React.FC<AccountPickerModalProps> = ({
                     })}
                   </ScrollView>
                   {/* Selection overlay */}
-                  <View style={[
-                    styles.selectionOverlay,
-                    {
-                      borderColor: theme.colors.primary[500],
-                      backgroundColor: `${theme.colors.primary[500]}10`,
-                    }
-                  ]} />
+                  <View
+                    style={[
+                      styles.selectionOverlay,
+                      {
+                        borderColor: theme.colors.primary[500],
+                        backgroundColor: `${theme.colors.primary[500]}10`,
+                      },
+                    ]}
+                  />
                 </View>
               </View>
 
               {/* Action Buttons */}
-              <View style={[styles.actions, { borderTopColor: theme.colors.border }]}>
+              <View
+                style={[
+                  styles.actions,
+                  { borderTopColor: theme.colors.border },
+                ]}
+              >
                 <TouchableOpacity
                   style={[
                     styles.cancelButton,
                     {
                       borderColor: theme.colors.border,
                       backgroundColor: theme.colors.surface,
-                    }
+                    },
                   ]}
                   onPress={onClose}
+                  accessibilityRole="button"
+                  accessibilityLabel="Cancel account selection"
                 >
-                  <Text style={[styles.cancelButtonText, { color: theme.colors.textSecondary }]}>
+                  <Text
+                    style={[
+                      styles.cancelButtonText,
+                      { color: theme.colors.textSecondary },
+                    ]}
+                  >
                     Cancel
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[
                     styles.confirmButton,
-                    { backgroundColor: theme.colors.primary[500] }
+                    { backgroundColor: theme.colors.primary[500] },
                   ]}
                   onPress={handleConfirm}
+                  accessibilityRole="button"
+                  accessibilityLabel="Confirm account selection"
                 >
-                  <Text style={[styles.confirmButtonText, { color: theme.colors.onPrimary }]}>
+                  <Text
+                    style={[
+                      styles.confirmButtonText,
+                      { color: theme.colors.onPrimary },
+                    ]}
+                  >
                     Confirm
                   </Text>
                 </TouchableOpacity>
@@ -200,11 +256,22 @@ export const AccountPickerModal: React.FC<AccountPickerModalProps> = ({
             </>
           ) : (
             <View style={styles.emptyState}>
-              <Icon name="wallet-outline" size={48} color={theme.colors.textTertiary} />
-              <Text style={[styles.emptyStateTitle, { color: theme.colors.text }]}>
+              <Icon
+                name="wallet-outline"
+                size={48}
+                color={theme.colors.textTertiary}
+              />
+              <Text
+                style={[styles.emptyStateTitle, { color: theme.colors.text }]}
+              >
                 No accounts found
               </Text>
-              <Text style={[styles.emptyStateSubtitle, { color: theme.colors.textSecondary }]}>
+              <Text
+                style={[
+                  styles.emptyStateSubtitle,
+                  { color: theme.colors.textSecondary },
+                ]}
+              >
                 Add an account in settings to get started
               </Text>
             </View>
