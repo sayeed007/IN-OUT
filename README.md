@@ -47,7 +47,7 @@ debug signing validation still need to be kept green:
 - `npm ci` completed.
 - `npm run ts` passed.
 - `npm run lint` passed with only a Baseline data freshness warning.
-- `npx jest --runInBand` passed with 2 test suites and 2 tests.
+- `npx jest --runInBand` passed with 3 test suites and 5 tests.
 - `android\gradlew.bat :app:validateSigningDebug` passed.
 - `npm audit` reports 14 vulnerabilities: 1 low, 6 moderate, 6 high, 1 critical.
 
@@ -124,10 +124,9 @@ Several flows exist but need hardening. The issue board tracks known defects.
 The full tracked list is in `docs/PRODUCTION_ISSUE_BOARD.md`. The top blockers
 are:
 
-1. Storage writes are split across multiple services and can corrupt/overwrite
-   restored data through stale cache.
-2. Account balance logic is unsafe for real money history.
-3. CSV import/restore does not fully validate or recalculate balances.
+1. Account balance logic is unsafe for real money history.
+2. Account/category deletion needs relation guards before real history exists.
+3. CSV import does not fully validate or recalculate balances.
 4. Reports silently cap transaction data at 1000 rows.
 5. App lock/biometric security is not implemented.
 6. Financial data is stored in plaintext AsyncStorage.

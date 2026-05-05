@@ -1,7 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { v4 as uuidv4 } from 'uuid';
-import { Account, Category, Transaction, Budget } from '../../types/global';
-import { ACCOUNT_TYPES } from '../../constants/accountTypes';
+import {
+  appDatabaseStore,
+  createDefaultDatabase,
+  DATABASE_VERSION,
+  type AppDatabase,
+} from './database';
 
 // Storage keys
 export const STORAGE_KEYS = {
@@ -11,52 +14,6 @@ export const STORAGE_KEYS = {
   SECURITY_SETTINGS: 'securitySettings',
   BACKUP_TIMESTAMP: 'lastBackupTimestamp',
 } as const;
-
-// Default database structure
-export interface AppDatabase {
-  accounts: Account[];
-  categories: Category[];
-  transactions: Transaction[];
-  budgets: Budget[];
-  attachments: any[];
-  recurringRules: any[];
-  transactionTemplates: any[];
-  version: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-// Default categories for seeding
-const DEFAULT_EXPENSE_CATEGORIES: Omit<Category, 'id' | 'createdAt' | 'updatedAt'>[] = [
-  { name: 'Food & Dining', type: 'expense', parentId: null, color: '#F97316', icon: 'restaurant-outline', isArchived: false },
-  { name: 'Groceries', type: 'expense', parentId: null, color: '#10B981', icon: 'bag-outline', isArchived: false },
-  { name: 'Transportation', type: 'expense', parentId: null, color: '#3B82F6', icon: 'car-outline', isArchived: false },
-  { name: 'Utilities', type: 'expense', parentId: null, color: '#8B5CF6', icon: 'flash-outline', isArchived: false },
-  { name: 'Entertainment', type: 'expense', parentId: null, color: '#EC4899', icon: 'game-controller-outline', isArchived: false },
-  { name: 'Healthcare', type: 'expense', parentId: null, color: '#EF4444', icon: 'medical-outline', isArchived: false },
-  { name: 'Shopping', type: 'expense', parentId: null, color: '#F59E0B', icon: 'bag-handle-outline', isArchived: false },
-  { name: 'Education', type: 'expense', parentId: null, color: '#06B6D4', icon: 'school-outline', isArchived: false },
-  { name: 'Personal Care', type: 'expense', parentId: null, color: '#84CC16', icon: 'person-outline', isArchived: false },
-  { name: 'Other', type: 'expense', parentId: null, color: '#6B7280', icon: 'ellipsis-horizontal-outline', isArchived: false },
-];
-
-const DEFAULT_INCOME_CATEGORIES: Omit<Category, 'id' | 'createdAt' | 'updatedAt'>[] = [
-  { name: 'Salary', type: 'income', parentId: null, color: '#10B981', icon: 'card-outline', isArchived: false },
-  { name: 'Business', type: 'income', parentId: null, color: '#3B82F6', icon: 'business-outline', isArchived: false },
-  { name: 'Investment', type: 'income', parentId: null, color: '#8B5CF6', icon: 'trending-up-outline', isArchived: false },
-  { name: 'Freelance', type: 'income', parentId: null, color: '#F59E0B', icon: 'laptop-outline', isArchived: false },
-  { name: 'Gift', type: 'income', parentId: null, color: '#EC4899', icon: 'gift-outline', isArchived: false },
-  { name: 'Other Income', type: 'income', parentId: null, color: '#6B7280', icon: 'add-circle-outline', isArchived: false },
-];
-
-// Generate default accounts from centralized ACCOUNT_TYPES
-const DEFAULT_ACCOUNTS: Omit<Account, 'id' | 'createdAt' | 'updatedAt'>[] = ACCOUNT_TYPES.map(accountType => ({
-  name: accountType.label,
-  type: accountType.value,
-  openingBalance: 0,
-  currencyCode: 'BDT', // Will be replaced with user's currency during initialization
-  isArchived: false,
-}));
 
 class AppInitializationService {
   private static instance: AppInitializationService;
@@ -80,43 +37,8 @@ class AppInitializationService {
         return existingDb;
       }
 
-      const now = new Date().toISOString();
-
-      // Create categories with proper IDs
-      const categories: Category[] = [
-        ...DEFAULT_EXPENSE_CATEGORIES,
-        ...DEFAULT_INCOME_CATEGORIES,
-      ].map(cat => ({
-        ...cat,
-        id: uuidv4(),
-        createdAt: now,
-        updatedAt: now,
-      }));
-
-      // Create accounts with user's currency
-      const accounts: Account[] = DEFAULT_ACCOUNTS.map(acc => ({
-        ...acc,
-        id: uuidv4(),
-        currencyCode: userCurrency,
-        createdAt: now,
-        updatedAt: now,
-      }));
-
-      // Create default database
-      const defaultDb: AppDatabase = {
-        accounts,
-        categories,
-        transactions: [],
-        budgets: [],
-        attachments: [],
-        recurringRules: [],
-        transactionTemplates: [],
-        version: '1.0.0',
-        createdAt: now,
-        updatedAt: now,
-      };
-
-      await AsyncStorage.setItem(STORAGE_KEYS.APP_DB, JSON.stringify(defaultDb));
+      const defaultDb = createDefaultDatabase(userCurrency);
+      await appDatabaseStore.save(defaultDb);
       console.info('Database initialized successfully');
 
       return defaultDb;
@@ -131,8 +53,7 @@ class AppInitializationService {
    */
   async getDatabase(): Promise<AppDatabase | null> {
     try {
-      const dbJson = await AsyncStorage.getItem(STORAGE_KEYS.APP_DB);
-      return dbJson ? JSON.parse(dbJson) : null;
+      return await appDatabaseStore.getExisting();
     } catch (error) {
       console.error('Error getting database:', error);
       return null;
@@ -144,18 +65,7 @@ class AppInitializationService {
    */
   async updateDatabase(updates: Partial<AppDatabase>): Promise<void> {
     try {
-      const currentDb = await this.getDatabase();
-      if (!currentDb) {
-        throw new Error('Database not found');
-      }
-
-      const updatedDb: AppDatabase = {
-        ...currentDb,
-        ...updates,
-        updatedAt: new Date().toISOString(),
-      };
-
-      await AsyncStorage.setItem(STORAGE_KEYS.APP_DB, JSON.stringify(updatedDb));
+      await appDatabaseStore.merge(updates);
     } catch (error) {
       console.error('Error updating database:', error);
       throw error;
@@ -221,6 +131,7 @@ class AppInitializationService {
     try {
       const keys = Object.values(STORAGE_KEYS);
       await AsyncStorage.multiRemove(keys);
+      appDatabaseStore.clearCache();
       console.info('App data reset successfully');
     } catch (error) {
       console.error('Error resetting app data:', error);
@@ -270,7 +181,7 @@ class AppInitializationService {
   /**
    * Migrate database if needed (for future versions)
    */
-  async migrateDatabase(targetVersion: string = '1.0.0'): Promise<void> {
+  async migrateDatabase(targetVersion: string = DATABASE_VERSION): Promise<void> {
     try {
       const db = await this.getDatabase();
       if (!db) return;
@@ -285,7 +196,7 @@ class AppInitializationService {
           updatedAt: new Date().toISOString(),
         };
 
-        await AsyncStorage.setItem(STORAGE_KEYS.APP_DB, JSON.stringify(migratedDb));
+        await appDatabaseStore.save(migratedDb);
         console.info('Database migration completed');
       }
     } catch (error) {
@@ -307,7 +218,7 @@ class AppInitializationService {
       const backupData = {
         ...db,
         backupTimestamp: new Date().toISOString(),
-        backupVersion: '1.0.0',
+        backupVersion: DATABASE_VERSION,
       };
 
       const backupString = JSON.stringify(backupData, null, 2);
@@ -328,26 +239,10 @@ class AppInitializationService {
   async restoreFromBackup(backupString: string): Promise<void> {
     try {
       const backupData = JSON.parse(backupString);
-
-      // Validate backup data structure
-      if (!backupData.accounts || !backupData.categories || !backupData.transactions) {
-        throw new Error('Invalid backup data structure');
-      }
-
-      const restoredDb: AppDatabase = {
-        accounts: backupData.accounts,
-        categories: backupData.categories,
-        transactions: backupData.transactions,
-        budgets: backupData.budgets || [],
-        attachments: backupData.attachments || [],
-        recurringRules: backupData.recurringRules || [],
-        transactionTemplates: backupData.transactionTemplates || [],
-        version: '1.0.0',
-        createdAt: backupData.createdAt || new Date().toISOString(),
+      await appDatabaseStore.replace({
+        ...backupData,
         updatedAt: new Date().toISOString(),
-      };
-
-      await AsyncStorage.setItem(STORAGE_KEYS.APP_DB, JSON.stringify(restoredDb));
+      });
       console.info('Database restored from backup successfully');
     } catch (error) {
       console.error('Error restoring from backup:', error);

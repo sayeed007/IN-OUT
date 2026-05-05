@@ -1,12 +1,12 @@
-// src/utils/resetDatabase.ts
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STORAGE_KEYS } from './env';
+import { appDatabaseStore } from '../services/storage/database';
 
 export const resetDatabase = async (): Promise<void> => {
   try {
     console.log('Clearing AsyncStorage database...');
-    await AsyncStorage.removeItem(STORAGE_KEYS.APP_DB);
-    console.log('Database cleared successfully. App will use fresh seed data on next load.');
+    await appDatabaseStore.reset();
+    console.log('Database reset successfully with fresh seed data.');
   } catch (error) {
     console.error('Failed to reset database:', error);
   }

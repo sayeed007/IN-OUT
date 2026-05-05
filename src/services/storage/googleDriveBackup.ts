@@ -365,9 +365,7 @@ export class GoogleDriveBackupService {
       const backupContent = await response.text();
       const backupData = JSON.parse(backupContent);
 
-      // Validate and restore using existing DataManagementService
-      // We'll need to expose a method to restore from data directly
-      await this.performRestore(backupData);
+      await DataManagementService.restoreBackupData(backupData);
 
       return { success: true };
     } catch (error: any) {
@@ -451,42 +449,6 @@ export class GoogleDriveBackupService {
         success: false,
         error: userMessage,
       };
-    }
-  }
-
-  /**
-   * Helper method to restore from backup data
-   * (Extracted from DataManagementService to be reusable)
-   */
-  private static async performRestore(backupData: any): Promise<void> {
-    const AsyncStorage = require('@react-native-async-storage/async-storage').default;
-    const { STORAGE_KEYS } = require('../../utils/env');
-
-    try {
-      // Validate backup data structure
-      if (
-        !backupData ||
-        typeof backupData !== 'object' ||
-        !Array.isArray(backupData.accounts) ||
-        !Array.isArray(backupData.categories) ||
-        !Array.isArray(backupData.transactions) ||
-        !Array.isArray(backupData.budgets)
-      ) {
-        throw new Error('Invalid backup data structure');
-      }
-
-      // Store all backup data in the main app database structure
-      const restoredDb = {
-        accounts: backupData.accounts,
-        categories: backupData.categories,
-        transactions: backupData.transactions,
-        budgets: backupData.budgets,
-      };
-
-      await AsyncStorage.setItem(STORAGE_KEYS.APP_DB, JSON.stringify(restoredDb));
-    } catch (error) {
-      console.error('Restore operation failed:', error);
-      throw error;
     }
   }
 }

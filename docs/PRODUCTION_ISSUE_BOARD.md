@@ -21,13 +21,13 @@ Last broad audit: 2026-05-05.
 | ID | Status | Area | Issue | Evidence | Done When |
 | --- | --- | --- | --- | --- | --- |
 | P0-001 | done | Android build | Debug signing config pointed to missing `android/app/debug-inout.keystore`; release also used debug signing. | Fixed `android/app/build.gradle` to use existing `debug.keystore` for debug and release signing values from `INOUT_RELEASE_*` Gradle properties/env vars. Verified `:app:validateSigningDebug` passes on 2026-05-05. | Debug build validates; release signing uses a real release keystore loaded from secure local/CI properties. |
-| P0-002 | todo | Storage | Multiple services write AsyncStorage directly while `localBaseQuery` keeps an in-memory cache. Restore/import/reset can show stale data or overwrite restored data. | `localBaseQuery.ts`, `dataManagement.ts`, `googleDriveBackup.ts`, `resetDatabase.ts`. | All DB replace/reset/import paths go through one storage service that clears cache and RTK Query state. |
-| P0-003 | todo | Storage | Default DB seeding is inconsistent and shallow-copied. Reset can reseed with different data and shared arrays. | `localBaseQuery.ts`, `appInitialization.ts`. | One canonical seed/migration path, deep cloned defaults, tests for reset and first launch. |
+| P0-002 | done | Storage | Multiple services wrote AsyncStorage directly while `localBaseQuery` kept an in-memory cache. Restore/import/reset could show stale data or overwrite restored data. | Added `src/services/storage/database.ts` and routed local query, initialization, import, restore, Drive restore, and reset through `appDatabaseStore`. Verified no remaining APP_DB writes outside the database service on 2026-05-05. | All DB replace/reset/import paths go through one storage service that clears cache and RTK Query state. |
+| P0-003 | done | Storage | Default DB seeding was inconsistent and shallow-copied. Reset could reseed with different data and shared arrays. | Added canonical `createDefaultDatabase`; `localBaseQuery` and onboarding initialization now share it. Added deep-clone regression coverage in `__tests__/databaseStorage.test.ts`. | One canonical seed/migration path, deep cloned defaults, tests for reset and first launch. |
 | P0-004 | todo | Money correctness | `openingBalance` is mutated as current balance. Editing accounts can overwrite live balance. | `localBaseQuery.ts`, `AccountFormScreen.tsx`. | Starting balance and current balance are separated or current balance is derived/recalculated with tests. |
 | P0-005 | todo | Data integrity | Accounts can be deleted even when transactions reference them. | `AccountManagerScreen.tsx`. | Delete is blocked/archived when referenced, with user-facing message and tests. |
 | P0-006 | done | Budgets | Budget endpoint accepts `periodId`, but local query did not filter by it. | Fixed `localBaseQuery.ts` to filter by `periodId`; added `__tests__/localBaseQuery.test.ts`. Verified with `npx jest --runInBand` on 2026-05-05. | Budgets are scoped to the selected period in screens and reports. |
 | P0-007 | todo | Import/restore | CSV import appends transactions without balance recalculation, duplicate handling, or relation validation. | `dataManagement.ts`. | Import validates headers/rows, previews errors, validates account/category IDs, deduplicates, and reconciles balances. |
-| P0-008 | todo | Backup/restore | Backup/restore only preserves selected arrays and can drop future/extra collections. | `dataManagement.ts`, `googleDriveBackup.ts`. | Full versioned database backup/restore with schema validation and migration support. |
+| P0-008 | done | Backup/restore | Backup/restore only preserved selected arrays and could drop future/extra collections. | Backup now serializes the normalized full DB shape, and restore uses `appDatabaseStore.replace` to preserve extended collections/version fields. Added backup/restore preservation test on 2026-05-05. | Full versioned database backup/restore with schema validation and migration support. |
 | P0-009 | todo | Security | Financial data is stored plaintext in AsyncStorage. | Storage service design. | Decide and implement encryption strategy, or document risk clearly before release. |
 | P0-010 | todo | Security | App lock/biometric security is claimed but not implemented. | `LockScreen.tsx`, README history. | PIN/biometric lock works on launch/background, or all claims/settings are removed. |
 | P0-011 | todo | Privacy | Google Drive backup uploads unencrypted financial JSON. | `googleDriveBackup.ts`. | Backup is encrypted or privacy policy/store disclosures explicitly cover this behavior. |
@@ -70,19 +70,17 @@ Run on 2026-05-05:
 npm ci                         passed
 npm run ts                     passed
 npm run lint                   passed with Baseline freshness warning
-npx jest --runInBand           passed; 2 test suites, 2 tests
+npx jest --runInBand           passed; 3 test suites, 5 tests
 android validateSigningDebug   passed
 npm audit                      14 vulnerabilities
 ```
 
-Note: plain Jest still prints a generic post-run open-handle warning in this
-environment, but `npx jest --runInBand --detectOpenHandles` passes without
-reporting an open handle.
+Note: after the storage batch, `npx jest --runInBand --detectOpenHandles`
+passes without reporting an open handle.
 
 ## Suggested Fix Order
 
-1. P0-002 and P0-003 so storage behavior is controllable.
-2. P0-004, P0-005, P0-007, and P0-008 so financial data remains correct.
-3. P1-002 so future fixes are protected with broader tests.
-4. P0-009 through P0-011 before real users or store review.
-5. P1 native release, docs, dependencies, and UX cleanup.
+1. P0-004, P0-005, and P0-007 so financial data remains correct.
+2. P1-002 so future fixes are protected with broader tests.
+3. P0-009 through P0-011 before real users or store review.
+4. P1 native release, docs, dependencies, and UX cleanup.

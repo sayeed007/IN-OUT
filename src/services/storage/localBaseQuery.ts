@@ -1,246 +1,10 @@
-// src/services/storage/localBaseQuery.ts
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { v4 as uuidv4 } from 'uuid';
 import type {
   BaseQueryFn,
   FetchArgs,
   FetchBaseQueryError,
 } from '@reduxjs/toolkit/query';
-import { STORAGE_KEYS } from '../../utils/env';
-
-// Default database structure with initial seed data
-const DEFAULT_DB = {
-  accounts: [
-    {
-      id: 'acc1',
-      name: 'Cash',
-      type: 'cash',
-      openingBalance: 500,
-      currencyCode: 'BDT',
-      isArchived: false,
-      createdAt: '2025-01-01T00:00:00.000Z',
-      updatedAt: '2025-01-01T00:00:00.000Z',
-    },
-    {
-      id: 'acc2',
-      name: 'Main Bank Account',
-      type: 'bank',
-      openingBalance: 2500,
-      currencyCode: 'BDT',
-      isArchived: false,
-      createdAt: '2025-01-01T00:00:00.000Z',
-      updatedAt: '2025-01-01T00:00:00.000Z',
-    },
-  ],
-  categories: [
-    {
-      id: 'cat1',
-      name: 'Food & Dining',
-      type: 'expense',
-      parentId: null,
-      color: '#EF4444',
-      icon: '🍽️',
-      isArchived: false,
-      createdAt: '2025-01-01T00:00:00.000Z',
-      updatedAt: '2025-01-01T00:00:00.000Z',
-    },
-    {
-      id: 'cat2',
-      name: 'Transportation',
-      type: 'expense',
-      parentId: null,
-      color: '#3B82F6',
-      icon: '🚗',
-      isArchived: false,
-      createdAt: '2025-01-01T00:00:00.000Z',
-      updatedAt: '2025-01-01T00:00:00.000Z',
-    },
-    {
-      id: 'cat3',
-      name: 'Salary',
-      type: 'income',
-      parentId: null,
-      color: '#10B981',
-      icon: '💰',
-      isArchived: false,
-      createdAt: '2025-01-01T00:00:00.000Z',
-      updatedAt: '2025-01-01T00:00:00.000Z',
-    },
-    {
-      id: 'cat4',
-      name: 'Groceries',
-      type: 'expense',
-      parentId: null,
-      color: '#22C55E',
-      icon: '🛒',
-      isArchived: false,
-      createdAt: '2025-01-01T00:00:00.000Z',
-      updatedAt: '2025-01-01T00:00:00.000Z',
-    },
-    {
-      id: 'cat5',
-      name: 'Utilities',
-      type: 'expense',
-      parentId: null,
-      color: '#F59E0B',
-      icon: '⚡',
-      isArchived: false,
-      createdAt: '2025-01-01T00:00:00.000Z',
-      updatedAt: '2025-01-01T00:00:00.000Z',
-    },
-    {
-      id: 'cat6',
-      name: 'Entertainment',
-      type: 'expense',
-      parentId: null,
-      color: '#8B5CF6',
-      icon: '🎬',
-      isArchived: false,
-      createdAt: '2025-01-01T00:00:00.000Z',
-      updatedAt: '2025-01-01T00:00:00.000Z',
-    },
-    {
-      id: 'cat7',
-      name: 'Healthcare',
-      type: 'expense',
-      parentId: null,
-      color: '#EC4899',
-      icon: '🏥',
-      isArchived: false,
-      createdAt: '2025-01-01T00:00:00.000Z',
-      updatedAt: '2025-01-01T00:00:00.000Z',
-    },
-    {
-      id: 'cat8',
-      name: 'Rent',
-      type: 'expense',
-      parentId: null,
-      color: '#6B7280',
-      icon: '🏠',
-      isArchived: false,
-      createdAt: '2025-01-01T00:00:00.000Z',
-      updatedAt: '2025-01-01T00:00:00.000Z',
-    },
-    {
-      id: 'cat9',
-      name: 'Freelance Work',
-      type: 'income',
-      parentId: null,
-      color: '#06B6D4',
-      icon: '💼',
-      isArchived: false,
-      createdAt: '2025-01-01T00:00:00.000Z',
-      updatedAt: '2025-01-01T00:00:00.000Z',
-    },
-    {
-      id: 'cat10',
-      name: 'Investment Returns',
-      type: 'income',
-      parentId: null,
-      color: '#84CC16',
-      icon: '📈',
-      isArchived: false,
-      createdAt: '2025-01-01T00:00:00.000Z',
-      updatedAt: '2025-01-01T00:00:00.000Z',
-    },
-  ],
-  transactions: [],
-  budgets: [],
-  attachments: [],
-  recurringRules: [],
-  transactionTemplates: [],
-  version: '1.0.0', // For future migrations
-};
-
-interface LocalDBData {
-  accounts: any[];
-  categories: any[];
-  transactions: any[];
-  budgets: any[];
-  attachments: any[];
-  recurringRules: any[];
-  transactionTemplates: any[];
-  version: string;
-}
-
-class LocalDatabase {
-  private static instance: LocalDatabase;
-  private cache: LocalDBData | null = null;
-
-  static getInstance(): LocalDatabase {
-    if (!LocalDatabase.instance) {
-      LocalDatabase.instance = new LocalDatabase();
-    }
-    return LocalDatabase.instance;
-  }
-
-  async loadDB(): Promise<LocalDBData> {
-    if (this.cache) return this.cache;
-
-    try {
-      // Add timeout to AsyncStorage operation
-      const timeoutPromise = new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('AsyncStorage timeout')), 3000)
-      );
-
-      const loadPromise = AsyncStorage.getItem(STORAGE_KEYS.APP_DB);
-      const dbJson = await Promise.race([loadPromise, timeoutPromise]);
-
-      if (dbJson) {
-        this.cache = JSON.parse(dbJson);
-      } else {
-        console.info('No database found, using default with seed data...');
-        this.cache = { ...DEFAULT_DB };
-        // Save the default database immediately
-        await this.saveDB(this.cache);
-      }
-
-      if (this?.cache) {
-        console.info('Database loaded:', {
-          accounts: this?.cache.accounts.length,
-          categories: this?.cache.categories.length,
-          transactions: this?.cache.transactions.length
-        });
-      }
-
-      return this.cache!;
-    } catch (error) {
-      console.error('Failed to load database:', error);
-      // If it's a timeout or parse error, return default DB
-      this.cache = { ...DEFAULT_DB };
-      return this.cache;
-    }
-  }
-
-  async resetDB(): Promise<void> {
-    console.log('Resetting database to default...');
-    this.cache = { ...DEFAULT_DB };
-    await this.saveDB(this.cache);
-  }
-
-  async saveDB(data: LocalDBData): Promise<void> {
-    try {
-      this.cache = data;
-
-      // Add timeout to save operation
-      const timeoutPromise = new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('AsyncStorage save timeout')), 3000)
-      );
-
-      const savePromise = AsyncStorage.setItem(STORAGE_KEYS.APP_DB, JSON.stringify(data));
-      await Promise.race([savePromise, timeoutPromise]);
-    } catch (error) {
-      console.error('Failed to save database:', error);
-      throw new Error('Database save failed');
-    }
-  }
-
-  clearCache(): void {
-    this.cache = null;
-  }
-}
-
-const localDB = LocalDatabase.getInstance();
+import { appDatabaseStore, type AppDatabase } from './database';
 
 // Custom base query that simulates REST API behavior with local storage
 export const localBaseQuery: BaseQueryFn<
@@ -281,7 +45,7 @@ export const localBaseQuery: BaseQueryFn<
       console.log(`LocalBaseQuery: ${method.toUpperCase()} ${pathname}`, body ? { body } : '');
 
       // Load database
-      const db = await localDB.loadDB();
+      const db = await appDatabaseStore.load();
       let result;
 
       switch (method.toUpperCase()) {
@@ -289,7 +53,7 @@ export const localBaseQuery: BaseQueryFn<
           if (pathname.includes('/') && pathname.split('/').length === 3) {
             // GET /resource/:id
             const [, resourceName, id] = pathname.split('/');
-            const resourceData = db[resourceName as keyof LocalDBData];
+            const resourceData = db[resourceName as keyof AppDatabase];
             if (!Array.isArray(resourceData)) {
               return { error: { status: 400, data: `Invalid resource: ${resourceName}` } as FetchBaseQueryError };
             }
@@ -300,7 +64,7 @@ export const localBaseQuery: BaseQueryFn<
             result = item;
           } else {
             // GET /resource with optional query params
-            const resourceData = db[resource as keyof LocalDBData];
+            const resourceData = db[resource as keyof AppDatabase];
             if (!Array.isArray(resourceData)) {
               return { error: { status: 400, data: `Invalid resource: ${resource}` } as FetchBaseQueryError };
             }
@@ -388,7 +152,7 @@ export const localBaseQuery: BaseQueryFn<
             updatedAt: now
           };
 
-          const resourceArray = db[resource as keyof LocalDBData] as any[];
+          const resourceArray = db[resource as keyof AppDatabase] as any[];
 
           if (!resourceArray || !Array.isArray(resourceArray)) {
             return { error: { status: 400, data: `Invalid resource: ${resource}` } as FetchBaseQueryError };
@@ -432,7 +196,7 @@ export const localBaseQuery: BaseQueryFn<
           }
 
           resourceArray.push(newItem);
-          await localDB.saveDB(db);
+          await appDatabaseStore.save(db);
           result = newItem;
           break;
         }
@@ -440,7 +204,7 @@ export const localBaseQuery: BaseQueryFn<
         case 'PUT':
         case 'PATCH': {
           const id = pathname.split('/').pop() || (body as any)?.id;
-          const resourceArray = db[resource as keyof LocalDBData] as any[];
+          const resourceArray = db[resource as keyof AppDatabase] as any[];
 
           if (!resourceArray || !Array.isArray(resourceArray)) {
             return { error: { status: 400, data: `Invalid resource: ${resource}` } as FetchBaseQueryError };
@@ -524,14 +288,14 @@ export const localBaseQuery: BaseQueryFn<
           };
 
           resourceArray[index] = updatedItem;
-          await localDB.saveDB(db);
+          await appDatabaseStore.save(db);
           result = updatedItem;
           break;
         }
 
         case 'DELETE': {
           const id = pathname.split('/').pop();
-          const resourceArray = db[resource as keyof LocalDBData] as any[];
+          const resourceArray = db[resource as keyof AppDatabase] as any[];
 
           if (!resourceArray || !Array.isArray(resourceArray)) {
             return { error: { status: 400, data: `Invalid resource: ${resource}` } as FetchBaseQueryError };
@@ -578,7 +342,7 @@ export const localBaseQuery: BaseQueryFn<
           }
 
           resourceArray.splice(index, 1);
-          await localDB.saveDB(db);
+          await appDatabaseStore.save(db);
           result = { id };
           break;
         }

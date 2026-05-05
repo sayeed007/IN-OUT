@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { FetchBaseQueryError } from '@reduxjs/toolkit/query';
+import { appDatabaseStore } from '../src/services/storage/database';
 import { localBaseQuery } from '../src/services/storage/localBaseQuery';
 import { STORAGE_KEYS } from '../src/utils/env';
 
@@ -11,6 +12,7 @@ const runQuery = (args: string) =>
 describe('localBaseQuery', () => {
   beforeEach(async () => {
     await AsyncStorage.clear();
+    appDatabaseStore.clearCache();
   });
 
   it('filters budgets by periodId', async () => {

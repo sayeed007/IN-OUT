@@ -1,25 +1,24 @@
-// src/services/storage/dataManagement.ts
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as RNFS from 'react-native-fs';
 import Share from 'react-native-share';
 import * as DocumentPicker from '@react-native-documents/picker';
 import { Platform } from 'react-native';
 import type { Account, Category, Transaction, Budget, TransactionType } from '../../types/global';
+import { appDatabaseStore, DATABASE_VERSION, type AppDatabase } from './database';
 
-// Import the actual storage keys used by the app
-import { STORAGE_KEYS } from '../../utils/env';
+interface BackupMetadata {
+  exportDate: string;
+  version: string;
+  totalRecords: number;
+  backupDate?: string;
+}
 
-interface AppData {
-  accounts: Account[];
-  categories: Category[];
-  transactions: Transaction[];
-  budgets: Budget[];
+type AppData = AppDatabase & {
   metadata: {
     exportDate: string;
     version: string;
     totalRecords: number;
-  };
-}
+  } & BackupMetadata;
+};
 
 export class DataManagementService {
   /**
@@ -159,15 +158,13 @@ export class DataManagementService {
         return null;
       }
 
-      // Store the imported transactions in the main app database
-      const dbData = await AsyncStorage.getItem(STORAGE_KEYS.APP_DB);
-      const db = dbData ? JSON.parse(dbData) : { accounts: [], categories: [], transactions: [], budgets: [] };
-
+      const db = await appDatabaseStore.load();
       const existingTransactions = db.transactions || [];
       const updatedTransactions = [...existingTransactions, ...transactions];
 
       db.transactions = updatedTransactions;
-      await AsyncStorage.setItem(STORAGE_KEYS.APP_DB, JSON.stringify(db));
+      db.updatedAt = new Date().toISOString();
+      await appDatabaseStore.save(db);
 
       return { count: transactions.length };
     } catch (error) {
@@ -303,50 +300,40 @@ export class DataManagementService {
 
   private static async getAllAppData(): Promise<AppData> {
     try {
-      // Get the main database object that your app actually uses
-      const dbData = await AsyncStorage.getItem(STORAGE_KEYS.APP_DB);
-      const db = dbData ? JSON.parse(dbData) : null;
-
-      const accounts = db?.accounts || [];
-      const categories = db?.categories || [];
-      const transactions = db?.transactions || [];
-      const budgets = db?.budgets || [];
+      const db = await appDatabaseStore.load();
+      const accounts = db.accounts || [];
+      const categories = db.categories || [];
+      const transactions = db.transactions || [];
+      const budgets = db.budgets || [];
+      const attachments = db.attachments || [];
+      const recurringRules = db.recurringRules || [];
+      const transactionTemplates = db.transactionTemplates || [];
 
       return {
+        ...db,
         accounts,
         categories,
         transactions,
         budgets,
+        attachments,
+        recurringRules,
+        transactionTemplates,
         metadata: {
           exportDate: new Date().toISOString(),
-          version: '1.0.0',
-          totalRecords: accounts.length + categories.length + transactions.length + budgets.length,
+          version: db.version || DATABASE_VERSION,
+          totalRecords:
+            accounts.length +
+            categories.length +
+            transactions.length +
+            budgets.length +
+            attachments.length +
+            recurringRules.length +
+            transactionTemplates.length,
         },
       };
     } catch (error) {
       console.error('Error getting app data:', error);
-      // Return empty data structure if there's an error
-      return {
-        accounts: [],
-        categories: [],
-        transactions: [],
-        budgets: [],
-        metadata: {
-          exportDate: new Date().toISOString(),
-          version: '1.0.0',
-          totalRecords: 0,
-        },
-      };
-    }
-  }
-
-  private static async getStoredData<T>(key: string): Promise<T | null> {
-    try {
-      const data = await AsyncStorage.getItem(key);
-      return data ? JSON.parse(data) : null;
-    } catch (error) {
-      console.error(`Error getting stored data for key ${key}:`, error);
-      return null;
+      throw error;
     }
   }
 
@@ -505,29 +492,23 @@ export class DataManagementService {
       typeof data === 'object' &&
       Array.isArray(data.accounts) &&
       Array.isArray(data.categories) &&
-      Array.isArray(data.transactions) &&
-      Array.isArray(data.budgets) &&
-      data.metadata &&
-      typeof data.metadata === 'object'
+      Array.isArray(data.transactions)
     );
   }
 
-  private static async performRestore(backupData: AppData): Promise<void> {
+  static async restoreBackupData(backupData: unknown): Promise<AppDatabase> {
     try {
-      // Store all backup data in the main app database structure
-      const restoredDb = {
-        accounts: backupData.accounts,
-        categories: backupData.categories,
-        transactions: backupData.transactions,
-        budgets: backupData.budgets,
-      };
-
-      await AsyncStorage.setItem(STORAGE_KEYS.APP_DB, JSON.stringify(restoredDb));
-
-      // In a real app, you might want to reload the app or refresh the data
+      return await appDatabaseStore.replace({
+        ...(backupData as Record<string, unknown>),
+        updatedAt: new Date().toISOString(),
+      });
     } catch (error) {
       console.error('Restore operation failed:', error);
       throw error;
     }
+  }
+
+  private static async performRestore(backupData: AppData): Promise<void> {
+    await this.restoreBackupData(backupData);
   }
 }

@@ -21,8 +21,9 @@ the current repo does not support that claim.
 - Release signing still requires secure `INOUT_RELEASE_*` Gradle properties or
   environment variables.
 - Google Drive backups use JSON produced by `DataManagementService.backupAllData`.
-- Backup/restore currently preserves only accounts, categories, transactions,
-  and budgets.
+- Backup/restore now routes through the shared local database service and
+  preserves extended database collections such as attachments, recurring rules,
+  and transaction templates.
 - Backups are not encrypted before upload.
 
 ## Production Risks
@@ -30,8 +31,7 @@ the current repo does not support that claim.
 | Risk | Impact |
 | --- | --- |
 | Unencrypted backup JSON | User financial data is readable in the backup file. |
-| Split restore paths | Drive restore writes AsyncStorage directly and can leave RTK/local cache stale. |
-| Lossy restore schema | Future collections such as attachments or metadata can be dropped. |
+| Restore validation gaps | Restore has basic shape validation; migration/version compatibility still needs stronger tests for old backups. |
 | Stale setup docs | Google/Firebase console setup may not match current package/signing config. |
 | Missing iOS URL scheme | Google Sign-In may fail on iOS until URL schemes are configured. |
 
@@ -40,14 +40,12 @@ the current repo does not support that claim.
 1. Fix Android signing/build configuration.
 2. Decide whether Drive backups must be encrypted. For financial data, encryption
    is strongly recommended.
-3. Move backup/restore through the same versioned storage service used by local
-   import/restore.
-4. Preserve the full database shape and schema version during backup/restore.
-5. Add restore tests for valid backup, old backup, invalid backup, and cancelled
+3. Add stronger migration handling for old backup versions.
+4. Add restore tests for valid backup, old backup, invalid backup, and cancelled
    restore.
-6. Confirm Android Google setup with final package name and signing fingerprints.
-7. Confirm iOS Google setup with final bundle ID and URL scheme.
-8. Update privacy policy and store privacy answers to match actual backup data
+5. Confirm Android Google setup with final package name and signing fingerprints.
+6. Confirm iOS Google setup with final bundle ID and URL scheme.
+7. Update privacy policy and store privacy answers to match actual backup data
    behavior.
 
 ## Manual Verification Checklist
