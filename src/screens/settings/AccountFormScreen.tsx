@@ -28,6 +28,7 @@ import type { Account } from '../../types/global';
 import type { SettingsStackParamList } from '../../app/navigation/types';
 import BottomSpacing from '../../components/ui/BottomSpacing';
 import { showToast } from '../../utils/helpers/toast';
+import { parseStrictNumber } from '../../utils/helpers/validationUtils';
 
 type AccountFormRouteProp = RouteProp<SettingsStackParamList, 'AccountForm'>;
 
@@ -272,7 +273,11 @@ export const AccountFormScreen: React.FC = () => {
       return;
     }
 
-    const balance = parseFloat(openingBalance) || 0;
+    const balance = parseStrictNumber(openingBalance);
+    if (balance === null) {
+      showToast.error('Please enter a valid opening balance', 'Validation Error');
+      return;
+    }
 
     try {
       const accountData: Partial<Account> = {

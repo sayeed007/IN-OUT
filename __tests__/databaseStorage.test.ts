@@ -278,19 +278,22 @@ describe('database storage service', () => {
     expect(db.accounts.map(account => account.id)).toEqual(['account-a']);
   });
 
-  it('blocks deleting categories referenced by transactions', async () => {
+  it('blocks deleting categories referenced by transactions or budgets', async () => {
     await appDatabaseStore.replace({
       accounts: [
         { id: 'account-a', name: 'Cash', type: 'cash', initialBalance: 100, openingBalance: 100, currencyCode: 'BDT', isArchived: false, createdAt: 'now', updatedAt: 'now' },
       ],
       categories: [
         { id: 'expense-cat', name: 'Food', type: 'expense', parentId: null, color: '#000', icon: 'food', isArchived: false, createdAt: 'now', updatedAt: 'now' },
+        { id: 'budget-cat', name: 'Budget Food', type: 'expense', parentId: null, color: '#000', icon: 'food', isArchived: false, createdAt: 'now', updatedAt: 'now' },
         { id: 'unused-cat', name: 'Other', type: 'expense', parentId: null, color: '#000', icon: 'ellipsis-horizontal', isArchived: false, createdAt: 'now', updatedAt: 'now' },
       ],
       transactions: [
         { id: 'txn-1', type: 'expense', amount: 10, accountId: 'account-a', accountIdTo: null, categoryId: 'expense-cat', currencyCode: 'BDT', date: '2026-05-05T00:00:00.000Z', tags: [], attachmentIds: [], createdAt: 'now', updatedAt: 'now' },
       ],
-      budgets: [],
+      budgets: [
+        { id: 'budget-1', categoryId: 'budget-cat', periodId: '2026-05', amount: 100 },
+      ],
       attachments: [],
       recurringRules: [],
       transactionTemplates: [],
@@ -304,6 +307,13 @@ describe('database storage service', () => {
 
     expect((blocked as any).error?.status).toBe(409);
 
+    const budgetBlocked = await localBaseQuery({
+      url: '/categories/budget-cat',
+      method: 'DELETE',
+    }, {} as any, {} as any);
+
+    expect((budgetBlocked as any).error?.status).toBe(409);
+
     const deleted = await localBaseQuery({
       url: '/categories/unused-cat',
       method: 'DELETE',
@@ -311,7 +321,53 @@ describe('database storage service', () => {
 
     expect('data' in deleted && deleted.data).toEqual({ id: 'unused-cat' });
     const db = await appDatabaseStore.load();
-    expect(db.categories.map(category => category.id)).toEqual(['expense-cat']);
+    expect(db.categories.map(category => category.id).sort()).toEqual([
+      'budget-cat',
+      'expense-cat',
+    ]);
+  });
+
+  it('rejects malformed account balances through the local query layer', async () => {
+    await appDatabaseStore.replace({
+      accounts: [
+        { id: 'account-a', name: 'Cash', type: 'cash', initialBalance: 100, openingBalance: 100, currencyCode: 'BDT', isArchived: false, createdAt: 'now', updatedAt: 'now' },
+      ],
+      categories: [],
+      transactions: [],
+      budgets: [],
+      attachments: [],
+      recurringRules: [],
+      transactionTemplates: [],
+      version: '1.0.0',
+    });
+
+    const addInvalid = await localBaseQuery({
+      url: '/accounts',
+      method: 'POST',
+      body: {
+        name: 'Bad',
+        type: 'cash',
+        openingBalance: '12abc',
+        currencyCode: 'BDT',
+        isArchived: false,
+      },
+    }, {} as any, {} as any);
+
+    const updateInvalid = await localBaseQuery({
+      url: '/accounts/account-a',
+      method: 'PATCH',
+      body: { openingBalance: '10xyz' },
+    }, {} as any, {} as any);
+
+    expect((addInvalid as any).error?.status).toBe(400);
+    expect((updateInvalid as any).error?.status).toBe(400);
+
+    const db = await appDatabaseStore.load();
+    expect(db.accounts).toHaveLength(1);
+    expect(db.accounts[0]).toMatchObject({
+      initialBalance: 100,
+      openingBalance: 100,
+    });
   });
 
   it('backup and restore preserve extended database collections', async () => {

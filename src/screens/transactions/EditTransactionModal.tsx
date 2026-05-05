@@ -90,6 +90,24 @@ export const EditTransactionModal: React.FC<Props> = ({ navigation, route }) => 
   const watchedAccountId = watch('accountId');
   const watchedAccountIdTo = watch('accountIdTo');
   const watchedCategoryId = watch('categoryId');
+  const activeCategories = useMemo(
+    () => categories.filter(category => !category.isArchived),
+    [categories]
+  );
+  const selectableAccounts = useMemo(
+    () => accounts.filter(account =>
+      !account.isArchived ||
+      account.id === watchedAccountId ||
+      account.id === watchedAccountIdTo
+    ),
+    [accounts, watchedAccountId, watchedAccountIdTo]
+  );
+  const selectableCategories = useMemo(
+    () => categories.filter(category =>
+      !category.isArchived || category.id === watchedCategoryId
+    ),
+    [categories, watchedCategoryId]
+  );
 
   // Update form when transaction loads
   useFocusEffect(
@@ -117,7 +135,10 @@ export const EditTransactionModal: React.FC<Props> = ({ navigation, route }) => 
         id: 'amount',
         title: 'Amount',
         required: true,
-        completed: !!watchedAmount && parseFloat(watchedAmount) > 0,
+        completed: (() => {
+          const amount = parseStrictNumber(watchedAmount);
+          return amount !== null && amount > 0;
+        })(),
       },
       {
         id: 'account',
@@ -158,7 +179,7 @@ export const EditTransactionModal: React.FC<Props> = ({ navigation, route }) => 
 
     // Auto-set smart defaults when type changes
     if (type !== 'transfer' && !watchedCategoryId) {
-      const suggestedCategory = categories.find(cat => cat.type === type);
+      const suggestedCategory = activeCategories.find(cat => cat.type === type);
       if (suggestedCategory) {
         setValue('categoryId', suggestedCategory.id);
       }
@@ -251,7 +272,7 @@ export const EditTransactionModal: React.FC<Props> = ({ navigation, route }) => 
     return requiredSteps.every(step => step.completed);
   };
 
-  const filteredCategories = categories.filter(category =>
+  const filteredCategories = selectableCategories.filter(category =>
     transactionType === 'transfer' ? false : category.type === transactionType
   );
 
@@ -352,7 +373,7 @@ export const EditTransactionModal: React.FC<Props> = ({ navigation, route }) => 
               rules={{ required: 'Account is required' }}
               render={({ field: { value, onChange } }) => (
                 <AccountSelector
-                  accounts={accounts}
+                  accounts={selectableAccounts}
                   selectedAccountId={value}
                   onSelectAccount={onChange}
                   compact={true}
@@ -371,7 +392,7 @@ export const EditTransactionModal: React.FC<Props> = ({ navigation, route }) => 
                 rules={{ required: 'Destination account is required' }}
                 render={({ field: { value, onChange } }) => (
                   <AccountSelector
-                    accounts={accounts.filter(acc => acc.id !== watchedAccountId)}
+                    accounts={selectableAccounts.filter(acc => acc.id !== watchedAccountId)}
                     selectedAccountId={value}
                     onSelectAccount={onChange}
                     compact={true}

@@ -21,6 +21,7 @@ import { RootState } from '../../state/store';
 import type { Account } from '../../types/global';
 import LoadingSpinner from '../ui/LoadingSpinner';
 import { showToast } from '../../utils/helpers/toast';
+import { parseStrictNumber } from '../../utils/helpers/validationUtils';
 
 interface AccountCreationModalProps {
   visible: boolean;
@@ -60,9 +61,14 @@ export const AccountCreationModal: React.FC<AccountCreationModalProps> = ({
       return;
     }
 
+    const balance = parseStrictNumber(openingBalance);
+    if (balance === null) {
+      showToast.error('Please enter a valid opening balance');
+      return;
+    }
+
     setIsCreating(true);
     try {
-      const balance = parseFloat(openingBalance) || 0;
       const newAccount = await addAccount({
         name: accountName.trim(),
         type: accountType,

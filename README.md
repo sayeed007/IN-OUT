@@ -47,7 +47,7 @@ debug signing validation still need to be kept green:
 - `npm ci` completed.
 - `npm run ts` passed.
 - `npm run lint` passed with only a Baseline data freshness warning.
-- `npx jest --runInBand` passed with 6 test suites and 22 tests.
+- `npx jest --runInBand` passed with 6 test suites and 23 tests.
 - `android\gradlew.bat :app:validateSigningDebug` passed.
 - `android\gradlew.bat :app:compileDebugKotlin` passed.
 - `npm audit` passed with 0 vulnerabilities.

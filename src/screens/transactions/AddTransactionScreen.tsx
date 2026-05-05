@@ -65,17 +65,29 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
   const { data: accounts = [] } = useGetAccountsQuery();
   const { data: categories = [] } = useGetCategoriesQuery();
   const [addTransaction] = useAddTransactionMutation();
+  const activeAccounts = useMemo(
+    () => accounts.filter(account => !account.isArchived),
+    [accounts]
+  );
+  const activeCategories = useMemo(
+    () => categories.filter(category => !category.isArchived),
+    [categories]
+  );
 
   // Get user preferences for smart defaults
   const getSmartDefaults = () => {
     // This could come from user preferences/recent transactions
     // For now, just use the first account and first matching category
-    const defaultAccount = accounts[0];
-    const recentCategory = categories.find(cat => cat.type === transactionType);
+    const defaultAccount = activeAccounts[0];
+    const recentCategory = activeCategories.find(cat => cat.type === transactionType);
 
     return {
-      accountId: accountId || defaultAccount?.id || '',
-      categoryId: categoryId || recentCategory?.id || '',
+      accountId: activeAccounts.some(account => account.id === accountId)
+        ? accountId || ''
+        : defaultAccount?.id || '',
+      categoryId: activeCategories.some(category => category.id === categoryId)
+        ? categoryId || ''
+        : recentCategory?.id || '',
       date: new Date().toISOString(),
     };
   };
@@ -106,20 +118,24 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
   // Only initialize once when screen first loads
   useFocusEffect(
     useCallback(() => {
-      if (!hasInitialized && accounts.length > 0) {
+      if (!hasInitialized && activeAccounts.length > 0) {
         if (initialType) {
           // Route params have a type, set it initially
           setTransactionType(initialType);
           setValue('type', initialType);
 
-          const defaultAccount = accounts[0];
-          const defaultCategory = categories.find(cat => cat.type === initialType);
+          const defaultAccount = activeAccounts[0];
+          const defaultCategory = activeCategories.find(cat => cat.type === initialType);
 
           reset({
             type: initialType,
             amount: '',
-            accountId: accountId || defaultAccount?.id || '',
-            categoryId: categoryId || defaultCategory?.id || '',
+            accountId: activeAccounts.some(account => account.id === accountId)
+              ? accountId || ''
+              : defaultAccount?.id || '',
+            categoryId: activeCategories.some(category => category.id === categoryId)
+              ? categoryId || ''
+              : defaultCategory?.id || '',
             accountIdTo: '',
             date: new Date().toISOString(),
             note: '',
@@ -127,8 +143,8 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
           });
         } else {
           // No route params, use default
-          const defaultAccount = accounts[0];
-          const defaultCategory = categories.find(cat => cat.type === transactionType);
+          const defaultAccount = activeAccounts[0];
+          const defaultCategory = activeCategories.find(cat => cat.type === transactionType);
 
           reset({
             type: transactionType,
@@ -143,7 +159,7 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
         }
         setHasInitialized(true);
       }
-    }, [hasInitialized, reset, transactionType, initialType, accountId, categoryId, accounts, categories, setValue])
+    }, [hasInitialized, reset, transactionType, initialType, accountId, categoryId, activeAccounts, activeCategories, setValue])
   );
 
 
@@ -154,7 +170,10 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
         id: 'amount',
         title: 'Amount',
         required: true,
-        completed: !!watchedAmount && parseFloat(watchedAmount) > 0,
+        completed: (() => {
+          const amount = parseStrictNumber(watchedAmount);
+          return amount !== null && amount > 0;
+        })(),
       },
       {
         id: 'account',
@@ -199,11 +218,11 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
       setValue('categoryId', '');
     } else {
       // Find a matching category for the new type
-      const currentCategory = categories.find(cat => cat.id === watchedCategoryId);
+      const currentCategory = activeCategories.find(cat => cat.id === watchedCategoryId);
 
       // If current category doesn't match the new type, reset it
       if (!currentCategory || currentCategory.type !== type) {
-        const suggestedCategory = categories.find(cat => cat.type === type);
+        const suggestedCategory = activeCategories.find(cat => cat.type === type);
         setValue('categoryId', suggestedCategory?.id || '');
       }
     }
@@ -304,7 +323,7 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
     return requiredSteps.every(step => step.completed);
   };
 
-  const filteredCategories = categories.filter(category =>
+  const filteredCategories = activeCategories.filter(category =>
     transactionType === 'transfer' ? false : category.type === transactionType
   );
 
@@ -392,7 +411,7 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
               rules={{ required: 'Account is required' }}
               render={({ field: { value, onChange } }) => (
                 <AccountSelector
-                  accounts={accounts}
+                  accounts={activeAccounts}
                   selectedAccountId={value}
                   onSelectAccount={onChange}
                   compact={true}
@@ -411,7 +430,7 @@ export const AddTransactionScreen: React.FC<Props> = ({ navigation, route }) => 
                 rules={{ required: 'Destination account is required' }}
                 render={({ field: { value, onChange } }) => (
                   <AccountSelector
-                    accounts={accounts.filter(acc => acc.id !== watchedAccountId)}
+                    accounts={activeAccounts.filter(acc => acc.id !== watchedAccountId)}
                     selectedAccountId={value}
                     onSelectAccount={onChange}
                     compact={true}

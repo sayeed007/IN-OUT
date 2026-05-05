@@ -26,6 +26,7 @@ import type { Budget, Category } from '../../../types/global';
 import { formatPeriodLabel, getCurrentPeriodId } from '../../../utils/helpers/dateUtils';
 import { getCurrencySymbol } from '../../../utils/helpers/currencyUtils';
 import { showToast } from '../../../utils/helpers/toast';
+import { parseStrictNumber } from '../../../utils/helpers/validationUtils';
 
 interface BudgetCreationModalProps {
   visible: boolean;
@@ -97,15 +98,14 @@ const BudgetCreationModal: React.FC<BudgetCreationModalProps> = ({
       return;
     }
 
-    if (!amount.trim() || parseFloat(amount) <= 0) {
+    const budgetAmount = parseStrictNumber(amount);
+    if (budgetAmount === null || budgetAmount <= 0) {
       showToast.error('Please enter a valid budget amount');
       return;
     }
 
     setIsCreating(true);
     try {
-      const budgetAmount = parseFloat(amount);
-
       let result: Budget;
       if (isEditMode && budgetToEdit) {
         result = await updateBudget({
@@ -155,7 +155,8 @@ const BudgetCreationModal: React.FC<BudgetCreationModalProps> = ({
     return iconName || 'pricetag-outline';
   };
 
-  const isFormValid = categoryId && amount.trim() && parseFloat(amount) > 0;
+  const parsedAmount = parseStrictNumber(amount);
+  const isFormValid = categoryId && parsedAmount !== null && parsedAmount > 0;
 
   const styles = StyleSheet.create({
     container: {

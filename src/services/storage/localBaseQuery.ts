@@ -11,6 +11,7 @@ import {
   isCategoryReferenced,
   type AppDatabase,
 } from './database';
+import { parseStrictNumber } from '../../utils/helpers/validationUtils';
 
 // Custom base query that simulates REST API behavior with local storage
 export const localBaseQuery: BaseQueryFn<
@@ -166,7 +167,12 @@ export const localBaseQuery: BaseQueryFn<
           }
 
           if (resource === 'accounts') {
-            (newItem as any).initialBalance = Number((newItem as any).openingBalance) || 0;
+            const startingBalance = parseStrictNumber((newItem as any).openingBalance ?? 0);
+            if (startingBalance === null) {
+              return { error: { status: 400, data: 'Account opening balance must be a valid number' } as FetchBaseQueryError };
+            }
+            (newItem as any).openingBalance = startingBalance;
+            (newItem as any).initialBalance = startingBalance;
           }
 
           resourceArray.push(newItem);
@@ -197,7 +203,12 @@ export const localBaseQuery: BaseQueryFn<
           };
 
           if (resource === 'accounts' && body && Object.prototype.hasOwnProperty.call(body as object, 'openingBalance')) {
-            (updatedItem as any).initialBalance = Number((body as any).openingBalance) || 0;
+            const startingBalance = parseStrictNumber((body as any).openingBalance);
+            if (startingBalance === null) {
+              return { error: { status: 400, data: 'Account opening balance must be a valid number' } as FetchBaseQueryError };
+            }
+            (updatedItem as any).openingBalance = startingBalance;
+            (updatedItem as any).initialBalance = startingBalance;
           }
 
           resourceArray[index] = updatedItem;
@@ -233,7 +244,7 @@ export const localBaseQuery: BaseQueryFn<
             return {
               error: {
                 status: 409,
-                data: 'Category cannot be deleted because transactions reference it. Archive it instead.',
+                data: 'Category cannot be deleted because transactions or budgets reference it. Archive it instead.',
               } as FetchBaseQueryError,
             };
           }

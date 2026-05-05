@@ -11,7 +11,7 @@ import type { RootStackScreenProps } from '../../app/navigation/types';
 import { SafeContainer } from '../../components/layout/SafeContainer';
 import { Button } from '../../components/ui';
 import AppInitializationService from '../../services/storage/appInitialization';
-import { validateRequired } from '../../utils/helpers/validationUtils';
+import { parseStrictNumber, validateRequired } from '../../utils/helpers/validationUtils';
 import { CurrencyStep } from './components/CurrencyStep';
 import { AccountSetupStep } from './components/AccountSetupStep';
 import { SummaryStep } from './components/SummaryStep';
@@ -65,7 +65,8 @@ const OnboardingScreen: React.FC<Props> = ({ navigation }) => {
       // Validate data
       const currencyValid = validateRequired(data.currency);
       const accountNameValid = validateRequired(data.firstAccount.name);
-      const balanceValid = !isNaN(parseFloat(data.firstAccount.balance)) && parseFloat(data.firstAccount.balance) >= 0;
+      const startingBalance = parseStrictNumber(data.firstAccount.balance);
+      const balanceValid = startingBalance !== null && startingBalance >= 0;
 
       if (!currencyValid.isValid || !accountNameValid.isValid || !balanceValid) {
         showToast.error('Please check your inputs and try again.');
@@ -76,7 +77,7 @@ const OnboardingScreen: React.FC<Props> = ({ navigation }) => {
         currencyCode: data.currency,
         accountName: data.firstAccount.name.trim(),
         accountType: data.firstAccount.type,
-        startingBalance: parseFloat(data.firstAccount.balance) || 0,
+        startingBalance,
       });
 
       // Navigate to main app

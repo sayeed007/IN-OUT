@@ -148,10 +148,11 @@ export const isAccountReferenced = (
   );
 
 export const isCategoryReferenced = (
-  database: Pick<AppDatabase, 'transactions'>,
+  database: Pick<AppDatabase, 'transactions' | 'budgets'>,
   categoryId: string
 ): boolean =>
-  database.transactions.some(transaction => transaction.categoryId === categoryId);
+  database.transactions.some(transaction => transaction.categoryId === categoryId) ||
+  database.budgets.some(budget => budget.categoryId === categoryId);
 
 export const normalizeDatabase = (
   value: unknown,
