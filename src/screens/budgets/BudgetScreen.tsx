@@ -16,6 +16,7 @@ import Card from '../../components/ui/Card';
 import EmptyState from '../../components/ui/EmptyState';
 import { GradientHeader } from '../../components/ui/GradientHeader';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
+import ConfirmationModal from '../../components/modals/ConfirmationModal';
 import {
     useDeleteBudgetMutation,
     useGetBudgetsQuery,
@@ -32,6 +33,7 @@ import {
     getNextPeriod,
     getPrevPeriod
 } from '../../utils/helpers/dateUtils';
+import { formatCurrency, formatSignedCurrency } from '../../utils/helpers/currencyUtils';
 import { showToast } from '../../utils/helpers/toast';
 import BudgetCreationModal from './components/BudgetCreationModal';
 import BudgetProgress from './components/BudgetProgress';
@@ -40,12 +42,15 @@ const BudgetScreen: React.FC<BudgetScreenProps> = ({ route }) => {
     const { theme } = useTheme();
     const navigation = useNavigation();
     const periodStartDay = useSelector((state: RootState) => state.preferences.budgetStartDay);
+    const currencyCode = useSelector((state: RootState) => state.preferences.currencyCode);
 
     const [selectedPeriod, setSelectedPeriod] = useState(
         route.params?.month || getCurrentPeriodId(periodStartDay)
     );
     const [showBudgetForm, setShowBudgetForm] = useState(false);
     const [budgetToEdit, setBudgetToEdit] = useState<any>(null);
+    const [pendingDeleteBudget, setPendingDeleteBudget] = useState<any>(null);
+    const [isDeletingBudget, setIsDeletingBudget] = useState(false);
 
     // Calculate date range for selected period
     const startDate = useMemo(() => {
@@ -130,12 +135,23 @@ const BudgetScreen: React.FC<BudgetScreenProps> = ({ route }) => {
         ]);
     };
 
-    const handleDeleteBudget = async (budgetId: string) => {
+    const requestDeleteBudget = (budgetId: string) => {
+        const budget = budgetData.find(item => item.id === budgetId);
+        setPendingDeleteBudget(budget || { id: budgetId });
+    };
+
+    const handleDeleteBudget = async () => {
+        if (!pendingDeleteBudget) return;
+
         try {
-            await deleteBudget(budgetId).unwrap();
+            setIsDeletingBudget(true);
+            await deleteBudget(pendingDeleteBudget.id).unwrap();
             showToast.success('Budget deleted successfully');
         } catch (error) {
             showToast.error('Failed to delete budget');
+        } finally {
+            setIsDeletingBudget(false);
+            setPendingDeleteBudget(null);
         }
     };
 
@@ -243,7 +259,7 @@ const BudgetScreen: React.FC<BudgetScreenProps> = ({ route }) => {
                                 Total Budget
                             </Text>
                             <Text style={[styles.summaryAmount, { color: theme.colors.text }]}>
-                                ${summary.totalBudget.toFixed(2)}
+                                {formatCurrency(summary.totalBudget, currencyCode)}
                             </Text>
                         </View>
 
@@ -255,7 +271,7 @@ const BudgetScreen: React.FC<BudgetScreenProps> = ({ route }) => {
                                 styles.summaryAmount,
                                 { color: summary.isOverspent ? theme.colors.error[500] : theme.colors.warning[500] }
                             ]}>
-                                ${summary.totalSpent.toFixed(2)}
+                                {formatCurrency(summary.totalSpent, currencyCode)}
                             </Text>
                         </View>
 
@@ -267,7 +283,7 @@ const BudgetScreen: React.FC<BudgetScreenProps> = ({ route }) => {
                                 styles.summaryAmount,
                                 { color: summary.totalRemaining >= 0 ? theme.colors.success[500] : theme.colors.error[500] }
                             ]}>
-                                ${summary.totalRemaining.toFixed(2)}
+                                {formatSignedCurrency(summary.totalRemaining, currencyCode)}
                             </Text>
                         </View>
                     </View>
@@ -301,8 +317,9 @@ const BudgetScreen: React.FC<BudgetScreenProps> = ({ route }) => {
                         <BudgetProgress
                             key={budget.id}
                             budget={budget}
-                            onDelete={handleDeleteBudget}
+                            onDelete={requestDeleteBudget}
                             onEdit={handleEditBudget}
+                            currencyCode={currencyCode}
                         />
                     ))
                 ) : (
@@ -339,6 +356,19 @@ const BudgetScreen: React.FC<BudgetScreenProps> = ({ route }) => {
                 selectedPeriod={selectedPeriod}
                 periodStartDay={periodStartDay}
                 budgetToEdit={budgetToEdit}
+            />
+
+            <ConfirmationModal
+                visible={pendingDeleteBudget !== null}
+                title="Delete Budget"
+                message={`Delete the ${pendingDeleteBudget?.category?.name || 'selected'} budget for ${getPeriodLabel()}? This action cannot be undone.`}
+                confirmText="Delete"
+                cancelText="Cancel"
+                confirmStyle="destructive"
+                icon="trash-outline"
+                loading={isDeletingBudget}
+                onConfirm={handleDeleteBudget}
+                onCancel={() => setPendingDeleteBudget(null)}
             />
         </View>
     );

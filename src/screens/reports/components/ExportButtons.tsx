@@ -15,6 +15,7 @@ import AlertModal from '../../../components/modals/AlertModal';
 import ConfirmationModal from '../../../components/modals/ConfirmationModal';
 import Card from '../../../components/ui/Card';
 import { Category, Transaction } from '../../../types/global';
+import { formatCurrency, formatSignedCurrency } from '../../../utils/helpers/currencyUtils';
 
 const { width: screenWidth } = Dimensions.get('window');
 
@@ -66,6 +67,7 @@ interface ExportButtonsProps {
         label: string;
     };
     isLoading?: boolean;
+    currencyCode?: string;
 }
 
 export const ExportButtons: React.FC<ExportButtonsProps> = ({
@@ -74,6 +76,7 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
     categories,
     dateRange,
     isLoading = false,
+    currencyCode = 'BDT',
 }) => {
     const { theme } = useTheme();
     const [modal, setModal] = useState<ModalState>({
@@ -81,6 +84,15 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
         title: '',
         message: '',
     });
+
+    const formatMoney = (amount: number, code = currencyCode, decimals = 2) =>
+        formatCurrency(amount, code, { decimals });
+
+    const formatSignedMoney = (amount: number, decimals = 2) =>
+        formatSignedCurrency(amount, currencyCode, { decimals, explicitPositive: true });
+
+    const csvCell = (value: string | number) =>
+        `"${String(value).replace(/"/g, '""')}"`;
 
     const exportToCSV = async () => {
         if (isLoading) return;
@@ -101,9 +113,9 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
             // Summary section
             csvContent += `SUMMARY\n`;
             csvContent += `Type,Amount,Transaction Count\n`;
-            csvContent += `Income,$${reportData.totals.income.toFixed(2)},${reportData.transactionCounts.income}\n`;
-            csvContent += `Expenses,$${reportData.totals.expense.toFixed(2)},${reportData.transactionCounts.expense}\n`;
-            csvContent += `Net Amount,$${reportData.totals.net.toFixed(2)},${reportData.transactionCounts.total}\n\n`;
+            csvContent += `Income,${csvCell(formatMoney(reportData.totals.income))},${reportData.transactionCounts.income}\n`;
+            csvContent += `Expenses,${csvCell(formatMoney(reportData.totals.expense))},${reportData.transactionCounts.expense}\n`;
+            csvContent += `Net Amount,${csvCell(formatSignedMoney(reportData.totals.net))},${reportData.transactionCounts.total}\n\n`;
 
             // Income categories section
             if (reportData.incomeCategoryData.length > 0) {
@@ -113,7 +125,7 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
                     const percentage = reportData.totals.income > 0
                         ? ((item.amount / reportData.totals.income) * 100).toFixed(1)
                         : '0.0';
-                    csvContent += `"${item.category.name}",$${item.amount.toFixed(2)},${percentage}%\n`;
+                    csvContent += `"${item.category.name}",${csvCell(formatMoney(item.amount))},${percentage}%\n`;
                 });
                 csvContent += `\n`;
             }
@@ -126,7 +138,7 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
                     const percentage = reportData.totals.expense > 0
                         ? ((item.amount / reportData.totals.expense) * 100).toFixed(1)
                         : '0.0';
-                    csvContent += `"${item.category.name}",$${item.amount.toFixed(2)},${percentage}%\n`;
+                    csvContent += `"${item.category.name}",${csvCell(formatMoney(item.amount))},${percentage}%\n`;
                 });
                 csvContent += `\n`;
             }
@@ -136,7 +148,7 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
                 csvContent += `TREND DATA\n`;
                 csvContent += `Period,Income,Expenses,Net\n`;
                 reportData.trendData.forEach(item => {
-                    csvContent += `"${item.date}",$${item.income.toFixed(2)},$${item.expense.toFixed(2)},$${item.net.toFixed(2)}\n`;
+                    csvContent += `"${item.date}",${csvCell(formatMoney(item.income))},${csvCell(formatMoney(item.expense))},${csvCell(formatSignedMoney(item.net))}\n`;
                 });
                 csvContent += `\n`;
             }
@@ -150,7 +162,7 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
                     const category = categories.find(cat => cat.id === transaction.categoryId)?.name || 'Unknown';
                     const description = (transaction.note || '').replace(/"/g, '""');
                     const account = transaction.accountId || '';
-                    csvContent += `"${dayjs(transaction.date).format('YYYY-MM-DD')}","${transaction.type}",$${transaction.amount.toFixed(2)},"${category}","${description}","${account}"\n`;
+                    csvContent += `"${dayjs(transaction.date).format('YYYY-MM-DD')}","${transaction.type}",${csvCell(formatMoney(transaction.amount, transaction.currencyCode || currencyCode))},"${category}","${description}","${account}"\n`;
                 });
 
             // Write file
@@ -456,17 +468,17 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
     <div class="summary-grid">
         <div class="summary-card income">
             <h3>Total Income</h3>
-            <div class="amount">$${reportData.totals.income.toFixed(2)}</div>
+            <div class="amount">${formatMoney(reportData.totals.income)}</div>
             <div class="count">${reportData.transactionCounts.income} transactions</div>
         </div>
         <div class="summary-card expense">
             <h3>Total Expenses</h3>
-            <div class="amount">$${reportData.totals.expense.toFixed(2)}</div>
+            <div class="amount">${formatMoney(reportData.totals.expense)}</div>
             <div class="count">${reportData.transactionCounts.expense} transactions</div>
         </div>
         <div class="summary-card net">
             <h3>Net Amount</h3>
-            <div class="amount">${reportData.totals.net >= 0 ? '+' : '-'}$${Math.abs(reportData.totals.net).toFixed(2)}</div>
+            <div class="amount">${formatSignedMoney(reportData.totals.net)}</div>
             <div class="count">${reportData.totals.net >= 0 ? 'Surplus' : 'Deficit'}</div>
         </div>
     </div>
@@ -482,7 +494,7 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
                 return `
                 <div class="category-item income">
                     <span class="category-name">${item.category.name}</span>
-                    <span class="category-amount income">$${item.amount.toFixed(2)} (${percentage}%)</span>
+                    <span class="category-amount income">${formatMoney(item.amount)} (${percentage}%)</span>
                 </div>`;
             }).join('')}
         </div>
@@ -499,7 +511,7 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
                 return `
                 <div class="category-item expense">
                     <span class="category-name">${item.category.name}</span>
-                    <span class="category-amount expense">$${item.amount.toFixed(2)} (${percentage}%)</span>
+                    <span class="category-amount expense">${formatMoney(item.amount)} (${percentage}%)</span>
                 </div>`;
             }).join('')}
         </div>
@@ -521,10 +533,10 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
                 ${reportData.trendData.map(item => `
                 <tr>
                     <td>${item.date}</td>
-                    <td class="positive">$${item.income.toFixed(2)}</td>
-                    <td class="negative">$${item.expense.toFixed(2)}</td>
+                    <td class="positive">${formatMoney(item.income)}</td>
+                    <td class="negative">${formatMoney(item.expense)}</td>
                     <td class="${item.net >= 0 ? 'positive' : 'negative'}">
-                        ${item.net >= 0 ? '+' : '-'}$${Math.abs(item.net).toFixed(2)}
+                        ${formatSignedMoney(item.net)}
                     </td>
                 </tr>`).join('')}
             </tbody>

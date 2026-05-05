@@ -4,6 +4,7 @@ import { CartesianChart, Line, useChartPressState } from 'victory-native';
 import { Circle, useFont } from '@shopify/react-native-skia';
 import { useTheme } from '../../../app/providers/ThemeProvider';
 import Card from '../../../components/ui/Card';
+import { formatCompactCurrency, formatCurrency } from '../../../utils/helpers/currencyUtils';
 
 const { width: screenWidth } = Dimensions.get('window');
 const chartWidth = screenWidth - 64; // Account for padding
@@ -18,9 +19,10 @@ interface TrendData {
 
 interface TrendChartProps {
   trendData: TrendData[];
+  currencyCode?: string;
 }
 
-const TrendChart: React.FC<TrendChartProps> = ({ trendData }) => {
+const TrendChart: React.FC<TrendChartProps> = ({ trendData, currencyCode = 'BDT' }) => {
   const { theme } = useTheme();
   const { state, isActive } = useChartPressState({ x: 0, y: { income: 0, expense: 0 } });
   const font = useFont(require('../../../assets/fonts/Roboto-Regular.ttf'), 12);
@@ -102,8 +104,7 @@ const TrendChart: React.FC<TrendChartProps> = ({ trendData }) => {
               lineWidth: 0.1,
               labelColor: theme.colors.textSecondary,
               formatYLabel: (value) => {
-                if (value >= 1000) return `$${(value / 1000).toFixed(0)}k`;
-                return `$${value.toFixed(0)}`;
+                return formatCompactCurrency(value, currencyCode);
               }
             }]}
           >
@@ -153,10 +154,10 @@ const TrendChart: React.FC<TrendChartProps> = ({ trendData }) => {
               {trendData[Math.round(state.x.value.value)]?.fullMonth || trendData[Math.round(state.x.value.value)]?.month}
             </Text>
             <Text style={[styles.tooltipValue, { color: theme.colors.income.main }]}>
-              Income: ${Math.round(state.y.income.value.value || 0).toLocaleString()}
+              Income: {formatCurrency(Math.round(state.y.income.value.value || 0), currencyCode, { decimals: 0 })}
             </Text>
             <Text style={[styles.tooltipValue, { color: theme.colors.expense.main }]}>
-              Expenses: ${Math.round(state.y.expense.value.value || 0).toLocaleString()}
+              Expenses: {formatCurrency(Math.round(state.y.expense.value.value || 0), currencyCode, { decimals: 0 })}
             </Text>
           </View>
         )}
@@ -169,7 +170,7 @@ const TrendChart: React.FC<TrendChartProps> = ({ trendData }) => {
               Income
             </Text>
             <Text style={[styles.summaryValue, { color: theme.colors.income.main }]}>
-              (Avg: ${(trendData.reduce((sum, d) => sum + d.income, 0) / trendData.length).toFixed(0)})
+              (Avg: {formatCurrency(trendData.reduce((sum, d) => sum + d.income, 0) / trendData.length, currencyCode, { decimals: 0 })})
             </Text>
           </View>
           <View style={styles.legendItem}>
@@ -178,7 +179,7 @@ const TrendChart: React.FC<TrendChartProps> = ({ trendData }) => {
               Expenses
             </Text>
             <Text style={[styles.summaryValue, { color: theme.colors.expense.main }]}>
-              (Avg: ${(trendData.reduce((sum, d) => sum + d.expense, 0) / trendData.length).toFixed(0)})
+              (Avg: {formatCurrency(trendData.reduce((sum, d) => sum + d.expense, 0) / trendData.length, currencyCode, { decimals: 0 })})
             </Text>
           </View>
         </View>

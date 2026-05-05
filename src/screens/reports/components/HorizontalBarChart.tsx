@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View, Dimensions } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../../app/providers/ThemeProvider';
+import { formatCompactCurrency } from '../../../utils/helpers/currencyUtils';
 
 const { width: screenWidth } = Dimensions.get('window');
 const maxBarWidth = screenWidth - 160;
@@ -19,13 +20,15 @@ interface HorizontalBarChartProps {
     title: string;
     subtitle?: string;
     limit?: number;
+    currencyCode?: string;
 }
 
 export const HorizontalBarChart: React.FC<HorizontalBarChartProps> = ({
     data,
     title,
     subtitle,
-    limit = 10
+    limit = 10,
+    currencyCode = 'BDT'
 }) => {
     const { theme } = useTheme();
 
@@ -36,8 +39,7 @@ export const HorizontalBarChart: React.FC<HorizontalBarChartProps> = ({
     const maxValue = Math.max(...displayData.map(item => item.value));
 
     const formatAmount = (amount: number) => {
-        if (amount >= 1000) return `$${(amount / 1000).toFixed(1)}k`;
-        return `$${amount.toFixed(0)}`;
+        return formatCompactCurrency(amount, currencyCode);
     };
 
     return (

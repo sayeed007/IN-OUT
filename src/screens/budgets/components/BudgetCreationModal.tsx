@@ -13,14 +13,17 @@ import {
   View,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
+import { useSelector } from 'react-redux';
 import { useTheme } from '../../../app/providers/ThemeProvider';
 import { CategoryCreationModal } from '../../../components/modals/CategoryCreationModal';
 import Card from '../../../components/ui/Card';
 import { GradientHeader } from '../../../components/ui/GradientHeader';
 import LoadingSpinner from '../../../components/ui/LoadingSpinner';
 import { useAddBudgetMutation, useGetCategoriesQuery, useUpdateBudgetMutation } from '../../../state/api';
+import { RootState } from '../../../state/store';
 import type { Budget, Category } from '../../../types/global';
 import { formatPeriodLabel, getCurrentPeriodId } from '../../../utils/helpers/dateUtils';
+import { getCurrencySymbol } from '../../../utils/helpers/currencyUtils';
 import { showToast } from '../../../utils/helpers/toast';
 
 interface BudgetCreationModalProps {
@@ -43,6 +46,7 @@ const BudgetCreationModal: React.FC<BudgetCreationModalProps> = ({
   budgetToEdit,
 }) => {
   const { theme } = useTheme();
+  const currencyCode = useSelector((state: RootState) => state.preferences.currencyCode);
   const isEditMode = !!budgetToEdit;
 
   const [categoryId, setCategoryId] = useState(budgetToEdit?.categoryId || preselectedCategoryId || '');
@@ -512,7 +516,7 @@ const BudgetCreationModal: React.FC<BudgetCreationModalProps> = ({
               <Text style={styles.sectionTitle}>Budget Amount</Text>
               <Card style={styles.inputCard}>
                 <View style={styles.amountInputContainer}>
-                  <Text style={styles.currencySymbol}>$</Text>
+                  <Text style={styles.currencySymbol}>{getCurrencySymbol(currencyCode)}</Text>
                   <TextInput
                     style={styles.amountInput}
                     value={amount}

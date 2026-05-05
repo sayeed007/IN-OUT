@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View, Dimensions } from 'react-native';
 import Svg, { Circle, G, Text as SvgText } from 'react-native-svg';
 import { useTheme } from '../../../app/providers/ThemeProvider';
+import { formatCurrency } from '../../../utils/helpers/currencyUtils';
 
 const { width: screenWidth } = Dimensions.get('window');
 
@@ -16,13 +17,15 @@ interface DonutChartProps {
     title: string;
     centerLabel?: string;
     centerValue?: string;
+    currencyCode?: string;
 }
 
 export const DonutChart: React.FC<DonutChartProps> = ({
     data,
     title,
     centerLabel = '',
-    centerValue
+    centerValue,
+    currencyCode = 'BDT'
 }) => {
     const { theme } = useTheme();
 
@@ -50,7 +53,7 @@ export const DonutChart: React.FC<DonutChartProps> = ({
         return slice;
     });
 
-    const displayValue = centerValue || `$${total.toFixed(0)}`;
+    const displayValue = centerValue || formatCurrency(total, currencyCode, { decimals: 0 });
 
     return (
         <View style={styles.container}>
@@ -125,7 +128,7 @@ export const DonutChart: React.FC<DonutChartProps> = ({
                         </Text>
                         <View style={styles.legendValues}>
                             <Text style={[styles.legendAmount, { color: theme.colors.text }]}>
-                                ${slice.value.toFixed(0)}{' '}
+                                {formatCurrency(slice.value, currencyCode, { decimals: 0 })}{' '}
                                 <Text style={StyleSheet.flatten([styles.legendPercentage, { color: theme.colors.textSecondary, opacity: 0.7 }])}>
                                     ({slice.percentage.toFixed(1)}%)
                                 </Text>

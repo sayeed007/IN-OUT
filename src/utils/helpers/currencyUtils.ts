@@ -113,13 +113,42 @@ export const formatCompactCurrency = (
     value = absAmount / 1000;
     suffix = 'K';
   } else {
-    return formatCurrency(amount, currencyCode, { showSymbol });
+    return `${sign}${formatCurrency(absAmount, currencyCode, { showSymbol })}`;
   }
 
   const formattedValue = value % 1 === 0 ? value.toFixed(0) : value.toFixed(1);
   const symbol = showSymbol ? currency.symbol : '';
 
   return `${sign}${symbol}${formattedValue}${suffix}`;
+};
+
+/**
+ * Format a signed currency amount while keeping the sign before the symbol.
+ */
+export const formatSignedCurrency = (
+  amount: number,
+  currencyCode: string = 'BDT',
+  options: {
+    explicitPositive?: boolean;
+    compact?: boolean;
+    decimals?: number;
+    showSymbol?: boolean;
+  } = {}
+): string => {
+  const {
+    explicitPositive = false,
+    compact = false,
+    decimals,
+    showSymbol = true,
+  } = options;
+
+  const absAmount = Math.abs(amount);
+  const sign = amount < 0 ? '-' : explicitPositive && amount > 0 ? '+' : '';
+  const formatted = compact
+    ? formatCompactCurrency(absAmount, currencyCode, showSymbol)
+    : formatCurrency(absAmount, currencyCode, { decimals, showSymbol });
+
+  return `${sign}${formatted}`;
 };
 
 /**

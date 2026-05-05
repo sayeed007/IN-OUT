@@ -9,6 +9,7 @@ import {
 import Icon from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../app/providers/ThemeProvider';
 import { Transaction } from '../../types/global';
+import { formatSignedCurrency } from '../../utils/helpers/currencyUtils';
 
 interface TransactionItemProps {
   transaction: Transaction;
@@ -88,9 +89,11 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
   };
 
   const formatAmount = (amount: number) => {
-    const prefix = transaction.type === 'expense' ? '-' : '+';
-    const absAmount = Math.abs(amount);
-    return `${prefix}$${absAmount.toFixed(2)}`;
+    return formatSignedCurrency(
+      transaction.type === 'expense' ? -amount : amount,
+      transaction.currencyCode,
+      { explicitPositive: transaction.type === 'income' }
+    );
   };
 
   const handleEditPress = (event: GestureResponderEvent) => {

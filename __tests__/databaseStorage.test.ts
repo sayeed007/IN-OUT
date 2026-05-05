@@ -4,6 +4,7 @@ import * as RNFS from 'react-native-fs';
 import { appDatabaseStore, createDefaultDatabase } from '../src/services/storage/database';
 import { isEncryptedStorageContent } from '../src/services/storage/databaseEncryption';
 import { DataManagementService } from '../src/services/storage/dataManagement';
+import AppInitializationService, { STORAGE_KEYS as APP_INIT_STORAGE_KEYS } from '../src/services/storage/appInitialization';
 import { localBaseQuery } from '../src/services/storage/localBaseQuery';
 import { AppSecurityService } from '../src/services/security/appSecurity';
 import { STORAGE_KEYS } from '../src/utils/env';
@@ -54,6 +55,36 @@ describe('database storage service', () => {
     const resetAccounts = await runQuery('/accounts');
 
     expect((resetAccounts.data as any[]).map(account => account.id).sort()).toEqual(defaultAccountIds);
+  });
+
+  it('completes onboarding from final choices without preserving partial seeded data', async () => {
+    const appInit = AppInitializationService.getInstance();
+
+    await appInit.initializeDatabase('USD');
+    await appInit.completeInitialSetup({
+      currencyCode: 'BDT',
+      accountName: 'Cash',
+      accountType: 'cash',
+      startingBalance: 250,
+    });
+
+    const db = await appDatabaseStore.load();
+    const cashAccount = db.accounts.find(account => account.name === 'Cash');
+    const settings = JSON.parse(
+      await AsyncStorage.getItem(APP_INIT_STORAGE_KEYS.APP_SETTINGS) || '{}'
+    );
+
+    expect(db.accounts.every(account => account.currencyCode === 'BDT')).toBe(true);
+    expect(cashAccount).toMatchObject({
+      initialBalance: 250,
+      openingBalance: 250,
+      currencyCode: 'BDT',
+    });
+    expect(await AsyncStorage.getItem(APP_INIT_STORAGE_KEYS.ONBOARDING_COMPLETE)).toBe('true');
+    expect(settings).toMatchObject({
+      currencyCode: 'BDT',
+      onboardingComplete: true,
+    });
   });
 
   it('encrypts stored app data and migrates legacy plaintext databases', async () => {

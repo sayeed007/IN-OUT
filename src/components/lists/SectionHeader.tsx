@@ -1,28 +1,28 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useTheme } from '../../app/providers/ThemeProvider';
+import { formatSignedCurrency } from '../../utils/helpers/currencyUtils';
 
 interface SectionHeaderProps {
   title: string;
   subtitle?: string;
   amount?: number;
+  currencyCode?: string;
 }
 
 export const SectionHeader: React.FC<SectionHeaderProps> = ({
   title,
   subtitle,
   amount,
+  currencyCode = 'BDT',
 }) => {
   const { theme } = useTheme();
 
   const formatAmount = () => {
     if (amount) {
-      const isNegative = amount < 0;
-      const absAmount = Math.abs(amount);
-      const prefix = isNegative ? '-' : '+';
-      return `${prefix}$${absAmount.toFixed(2)}`;
+      return formatSignedCurrency(amount, currencyCode, { explicitPositive: true });
     } else {
-      return '+0';
+      return formatSignedCurrency(0, currencyCode);
     }
   };
 

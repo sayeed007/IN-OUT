@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../../app/providers/ThemeProvider';
-import { formatCurrency } from '../../../utils/helpers/currencyUtils';
+import { formatCurrency, formatSignedCurrency } from '../../../utils/helpers/currencyUtils';
 
 interface BalanceOverviewProps {
   totalBalance: number;
@@ -47,7 +47,7 @@ export const BalanceOverview: React.FC<BalanceOverviewProps> = ({
             </Text>
           </View>
           <Text style={[styles.amount, { color: theme.colors.text }]} numberOfLines={1}>
-            {formatCurrency(totalBalance, currencyCode)}
+            {formatSignedCurrency(totalBalance, currencyCode)}
           </Text>
         </View>
 
@@ -86,7 +86,7 @@ export const BalanceOverview: React.FC<BalanceOverviewProps> = ({
             ]}
             numberOfLines={1}
           >
-            {formatCurrency(net, currencyCode)}
+            {formatSignedCurrency(net, currencyCode)}
           </Text>
         </View>
       </View>

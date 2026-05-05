@@ -11,6 +11,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../../../app/providers/ThemeProvider';
 import Card from '../../../components/ui/Card';
 import { Transaction, Category, Account } from '../../../types/global';
+import { formatSignedCurrency } from '../../../utils/helpers/currencyUtils';
 
 interface RecentTransactionsProps {
   transactions: Transaction[];
@@ -18,6 +19,7 @@ interface RecentTransactionsProps {
   accounts: Account[];
   onSeeAll: () => void;
   maxItems?: number;
+  currencyCode?: string;
 }
 
 const RecentTransactions: React.FC<RecentTransactionsProps> = ({
@@ -26,6 +28,7 @@ const RecentTransactions: React.FC<RecentTransactionsProps> = ({
   accounts,
   onSeeAll,
   maxItems = 3,
+  currencyCode = 'BDT',
 }) => {
   const { theme } = useTheme();
   const navigation = useNavigation();
@@ -88,8 +91,11 @@ const RecentTransactions: React.FC<RecentTransactionsProps> = ({
               : theme.colors.text
         }
       ]}>
-        {item.type === 'income' ? '+' : item.type === 'expense' ? '-' : ''}
-        ${item.amount.toFixed(2)}
+        {formatSignedCurrency(
+          item.type === 'expense' ? -item.amount : item.amount,
+          item.currencyCode || currencyCode,
+          { explicitPositive: item.type === 'income' }
+        )}
       </Text>
     </TouchableOpacity>
   );

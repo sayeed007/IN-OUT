@@ -71,56 +71,12 @@ const OnboardingScreen: React.FC<Props> = ({ navigation }) => {
         return;
       }
 
-      // Initialize database with user preferences
-      const db = await appInit.initializeDatabase(data.currency);
-
-      // Check if the selected account already exists in seeded accounts
-      const existingAccount = db.accounts.find(acc => acc.name === data.firstAccount.name && acc.type === data.firstAccount.type);
-
-      let updatedAccounts;
-      if (existingAccount) {
-        // Update the existing seeded account with the user's balance
-        updatedAccounts = db.accounts.map(acc =>
-          acc.id === existingAccount.id
-            ? {
-              ...acc,
-              openingBalance: parseFloat(data.firstAccount.balance) || 0,
-              updatedAt: new Date().toISOString(),
-            }
-            : acc
-        );
-      } else {
-        // Add new custom account
-        const newAccount = {
-          name: data.firstAccount.name,
-          type: data.firstAccount.type,
-          openingBalance: parseFloat(data.firstAccount.balance) || 0,
-          currencyCode: data.currency,
-          isArchived: false,
-          id: `acc_${Date.now()}`,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        };
-        updatedAccounts = [...db.accounts, newAccount];
-      }
-
-      // Update database with accounts
-      await appInit.updateDatabase({
-        ...db,
-        accounts: updatedAccounts,
-      });
-
-      // Save initial app settings
-      await appInit.updateAppSettings({
+      await appInit.completeInitialSetup({
         currencyCode: data.currency,
-        onboardingComplete: true,
-        theme: 'system',
-        dateFormat: 'MM/DD/YYYY',
-        firstDayOfWeek: 0,
+        accountName: data.firstAccount.name.trim(),
+        accountType: data.firstAccount.type,
+        startingBalance: parseFloat(data.firstAccount.balance) || 0,
       });
-
-      // Mark onboarding as complete
-      await appInit.completeOnboarding();
 
       // Navigate to main app
       navigation.replace('Main', { screen: 'Dashboard' });

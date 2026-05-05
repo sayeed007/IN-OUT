@@ -3,6 +3,7 @@ import { StyleSheet, Text, View, TouchableOpacity, Dimensions } from 'react-nati
 import dayjs, { Dayjs } from 'dayjs';
 import { useTheme } from '../../../app/providers/ThemeProvider';
 import Card from '../../../components/ui/Card';
+import { formatCurrency } from '../../../utils/helpers/currencyUtils';
 
 const { width: screenWidth } = Dimensions.get('window');
 
@@ -17,13 +18,15 @@ interface SpendingHeatmapProps {
     startDate: Dayjs;
     endDate: Dayjs;
     title?: string;
+    currencyCode?: string;
 }
 
 export const SpendingHeatmap: React.FC<SpendingHeatmapProps> = ({
     data,
     startDate,
     endDate,
-    title = 'Spending Calendar'
+    title = 'Spending Calendar',
+    currencyCode = 'BDT'
 }) => {
     const { theme } = useTheme();
     const [selectedDay, setSelectedDay] = useState<DayData | null>(null);
@@ -164,7 +167,7 @@ export const SpendingHeatmap: React.FC<SpendingHeatmapProps> = ({
                                 Spent
                             </Text>
                             <Text style={[styles.selectedValue, { color: theme.colors.error[500] }]}>
-                                ${selectedDay.amount.toFixed(0)}
+                                {formatCurrency(selectedDay.amount, currencyCode, { decimals: 0 })}
                             </Text>
                         </View>
                         <View style={styles.selectedStat}>

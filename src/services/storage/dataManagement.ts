@@ -2,6 +2,7 @@ import * as RNFS from 'react-native-fs';
 import Share from 'react-native-share';
 import * as DocumentPicker from '@react-native-documents/picker';
 import type { Account, Category, Transaction, Budget, TransactionType } from '../../types/global';
+import { APP_CONFIG } from '../../utils/env';
 import { appDatabaseStore, DATABASE_VERSION, type AppDatabase } from './database';
 import { parseBackupFromImport, serializeBackupForExport } from './databaseEncryption';
 
@@ -353,7 +354,7 @@ export class DataManagementService {
         new Date(transaction.date).toISOString().split('T')[0],
         transaction.type,
         transaction.amount.toString(),
-        transaction.currencyCode || 'USD',
+        transaction.currencyCode || APP_CONFIG.DEFAULT_CURRENCY,
         transaction.categoryId || '',
         transaction.accountId || '',
         transaction.accountIdTo || '',
@@ -375,8 +376,8 @@ export class DataManagementService {
         account.id,
         `"${account.name.replace(/"/g, '""')}"`,
         account.type,
-        ((account as any).balance?.toString() || '0'),
-        account.currencyCode || 'USD',
+        (account.openingBalance ?? 0).toString(),
+        account.currencyCode || APP_CONFIG.DEFAULT_CURRENCY,
         ((account as any).color || ''),
         new Date(account.createdAt).toISOString().split('T')[0],
       ];

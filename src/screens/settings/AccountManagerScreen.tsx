@@ -11,6 +11,7 @@ import {
 import Icon from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../app/providers/ThemeProvider';
 import BottomSpacing from '../../components/ui/BottomSpacing';
+import ConfirmationModal from '../../components/modals/ConfirmationModal';
 import EmptyState from '../../components/ui/EmptyState';
 import { GradientHeader } from '../../components/ui/GradientHeader';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
@@ -24,6 +25,8 @@ export const AccountManagerScreen: React.FC = () => {
   const navigation = useNavigation();
   const { theme } = useTheme();
   const [showArchived, setShowArchived] = useState(false);
+  const [pendingDeleteAccount, setPendingDeleteAccount] = useState<Account | null>(null);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
 
   const { data: accounts = [], isLoading } = useGetAccountsQuery();
   const { data: transactions = [] } = useGetTransactionsQuery({ limit: 100000 });
@@ -37,7 +40,7 @@ export const AccountManagerScreen: React.FC = () => {
     navigation.navigate('AccountForm', { accountId });
   };
 
-  const handleDeleteAccount = async (account: Account) => {
+  const requestDeleteAccount = (account: Account) => {
     const referenced = transactions.some(transaction =>
       transaction.accountId === account.id || transaction.accountIdTo === account.id
     );
@@ -47,12 +50,22 @@ export const AccountManagerScreen: React.FC = () => {
       return;
     }
 
+    setPendingDeleteAccount(account);
+  };
+
+  const handleDeleteAccount = async () => {
+    if (!pendingDeleteAccount) return;
+
     try {
-      await deleteAccount(account.id).unwrap();
-      showToast.success(`Account "${account.name}" deleted successfully`);
+      setIsDeletingAccount(true);
+      await deleteAccount(pendingDeleteAccount.id).unwrap();
+      showToast.success(`Account "${pendingDeleteAccount.name}" deleted successfully`);
     } catch (error: any) {
       const message = error?.data || 'Failed to delete account. Please try again.';
       showToast.error(message);
+    } finally {
+      setIsDeletingAccount(false);
+      setPendingDeleteAccount(null);
     }
   };
 
@@ -124,7 +137,7 @@ export const AccountManagerScreen: React.FC = () => {
                 key={account.id}
                 account={account}
                 onEdit={() => handleEditAccount(account.id)}
-                onDelete={() => handleDeleteAccount(account)}
+                onDelete={() => requestDeleteAccount(account)}
               />
             ))}
           </View>
@@ -144,6 +157,19 @@ export const AccountManagerScreen: React.FC = () => {
         {/* Bottom spacing for tab bar */}
         <BottomSpacing />
       </ScrollView>
+
+      <ConfirmationModal
+        visible={pendingDeleteAccount !== null}
+        title="Delete Account"
+        message={`Delete "${pendingDeleteAccount?.name || 'this account'}"? This action cannot be undone.`}
+        confirmText="Delete"
+        cancelText="Cancel"
+        confirmStyle="destructive"
+        icon="trash-outline"
+        loading={isDeletingAccount}
+        onConfirm={handleDeleteAccount}
+        onCancel={() => setPendingDeleteAccount(null)}
+      />
     </View>
   );
 };

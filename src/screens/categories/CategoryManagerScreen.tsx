@@ -8,11 +8,13 @@ import {
   TouchableOpacity,
   RefreshControl,
 } from 'react-native';
+import { useSelector } from 'react-redux';
 import { Button } from '../../components/ui/Button';
 import Card from '../../components/ui/Card';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
 import EmptyState from '../../components/ui/EmptyState';
 import Chip from '../../components/ui/Chip';
+import ConfirmationModal from '../../components/modals/ConfirmationModal';
 import { GradientHeader } from '../../components/ui/GradientHeader';
 import BottomSpacing from '../../components/ui/BottomSpacing';
 import {
@@ -20,7 +22,9 @@ import {
   useDeleteCategoryMutation,
   useGetTransactionsQuery,
 } from '../../state/api';
+import { RootState } from '../../state/store';
 import type { Category, TransactionType } from '../../types/global';
+import { formatCurrency } from '../../utils/helpers/currencyUtils';
 import { showToast } from '../../utils/helpers/toast';
 import { useTheme } from '../../app/providers/ThemeProvider';
 
@@ -30,8 +34,11 @@ interface Props {
 
 const CategoryManagerScreen: React.FC<Props> = ({ navigation }) => {
   const { theme } = useTheme();
+  const currencyCode = useSelector((state: RootState) => state.preferences.currencyCode);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedType, setSelectedType] = useState<TransactionType | 'all'>('all');
+  const [pendingDeleteCategory, setPendingDeleteCategory] = useState<Category | null>(null);
+  const [isDeletingCategory, setIsDeletingCategory] = useState(false);
 
   const { data: categories = [], isLoading, refetch } = useGetCategoriesQuery();
   const { data: allTransactions = [] } = useGetTransactionsQuery({});
@@ -54,7 +61,7 @@ const CategoryManagerScreen: React.FC<Props> = ({ navigation }) => {
     navigation.navigate('CategoryForm', { categoryId: category.id });
   };
 
-  const handleDeleteCategory = async (category: Category) => {
+  const requestDeleteCategory = (category: Category) => {
     // Check if category has transactions
     const categoryTransactions = allTransactions.filter(
       tx => tx.categoryId === category.id
@@ -65,11 +72,21 @@ const CategoryManagerScreen: React.FC<Props> = ({ navigation }) => {
       return;
     }
 
+    setPendingDeleteCategory(category);
+  };
+
+  const handleDeleteCategory = async () => {
+    if (!pendingDeleteCategory) return;
+
     try {
-      await deleteCategory(category.id).unwrap();
-      showToast.success(`Category "${category.name}" deleted successfully`);
+      setIsDeletingCategory(true);
+      await deleteCategory(pendingDeleteCategory.id).unwrap();
+      showToast.success(`Category "${pendingDeleteCategory.name}" deleted successfully`);
     } catch (error) {
       showToast.error('Failed to delete category');
+    } finally {
+      setIsDeletingCategory(false);
+      setPendingDeleteCategory(null);
     }
   };
 
@@ -132,7 +149,7 @@ const CategoryManagerScreen: React.FC<Props> = ({ navigation }) => {
             </View>
             <View style={styles.statItem}>
               <Text style={styles.statValue}>
-                ${usageAmount.toLocaleString()}
+                {formatCurrency(usageAmount, currencyCode)}
               </Text>
               <Text style={styles.statLabel}>Total Amount</Text>
             </View>
@@ -150,7 +167,7 @@ const CategoryManagerScreen: React.FC<Props> = ({ navigation }) => {
               title="Delete"
               variant="danger"
               size="small"
-              onPress={() => handleDeleteCategory(item)}
+              onPress={() => requestDeleteCategory(item)}
               style={styles.actionButton}
               disabled={usageCount > 0}
             />
@@ -267,6 +284,19 @@ const CategoryManagerScreen: React.FC<Props> = ({ navigation }) => {
 
         <BottomSpacing />
       </ScrollView>
+
+      <ConfirmationModal
+        visible={pendingDeleteCategory !== null}
+        title="Delete Category"
+        message={`Delete "${pendingDeleteCategory?.name || 'this category'}"? This action cannot be undone.`}
+        confirmText="Delete"
+        cancelText="Cancel"
+        confirmStyle="destructive"
+        icon="trash-outline"
+        loading={isDeletingCategory}
+        onConfirm={handleDeleteCategory}
+        onCancel={() => setPendingDeleteCategory(null)}
+      />
     </View>
   );
 };

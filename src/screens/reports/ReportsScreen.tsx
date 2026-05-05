@@ -32,6 +32,7 @@ import { APP_CONFIG } from '../../utils/env';
 export const ReportsScreen: React.FC = () => {
     const { theme } = useTheme();
     const periodStartDay = useSelector((state: RootState) => state.preferences.budgetStartDay);
+    const currencyCode = useSelector((state: RootState) => state.preferences.currencyCode);
     const [selectedPeriod, setSelectedPeriod] = useState<ReportPeriod>('monthly');
     const [currentDate, setCurrentDate] = useState(dayjs());
     const [refreshing, setRefreshing] = useState(false);
@@ -309,13 +310,14 @@ export const ReportsScreen: React.FC = () => {
                 )}
 
                 {/* Summary Cards */}
-                <SummaryCards data={reportData} />
+                <SummaryCards data={reportData} currencyCode={currencyCode} />
 
                 {/* Charts */}
                 <ReportCharts
                     reportData={reportData}
                     trendChartTitle={getTrendChartTitle()}
                     dateRange={dateRange}
+                    currencyCode={currencyCode}
                 />
 
                 {/* Export Options */}
@@ -325,6 +327,7 @@ export const ReportsScreen: React.FC = () => {
                     categories={categories}
                     dateRange={dateRange}
                     isLoading={isLoading}
+                    currencyCode={currencyCode}
                 />
 
                 {/* Bottom Spacing */}

@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Input } from '../../../components/ui';
 import { AccountSelector } from '../../../components/forms/AccountSelector';
 import { AccountCreationModal } from '../../../components/modals/AccountCreationModal';
-import AppInitializationService from '../../../services/storage/appInitialization';
+import { createDefaultDatabase } from '../../../services/storage/database';
 import type { Account } from '../../../types/global';
 import { useTheme } from '../../../app/providers/ThemeProvider';
 
@@ -26,22 +26,11 @@ export const AccountSetupStep: React.FC<AccountSetupStepProps> = ({
 }) => {
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [seededAccounts, setSeededAccounts] = useState<Account[]>([]);
-  const appInit = AppInitializationService.getInstance();
   const { theme } = useTheme();
 
-  // Load seeded accounts from app initialization
+  // Preview seeded accounts without writing onboarding data to persistent storage.
   useEffect(() => {
-    const loadSeededAccounts = async () => {
-      try {
-        // Initialize database first to get default accounts
-        const db = await appInit.initializeDatabase(currency);
-        setSeededAccounts(db.accounts);
-      } catch (error) {
-        console.error('Failed to load seeded accounts:', error);
-      }
-    };
-
-    loadSeededAccounts();
+    setSeededAccounts(createDefaultDatabase(currency).accounts);
   }, [currency]);
 
   const handleAccountSelect = (accountId: string) => {

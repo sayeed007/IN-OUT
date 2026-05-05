@@ -3,6 +3,7 @@ import { Dimensions, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../../app/providers/ThemeProvider';
 import Card from '../../../components/ui/Card';
+import { formatCompactCurrency } from '../../../utils/helpers/currencyUtils';
 
 const { width: screenWidth } = Dimensions.get('window');
 
@@ -20,11 +21,13 @@ interface CategoryTrendData {
 interface CategoryTrendChartProps {
     data: CategoryTrendData[];
     title?: string;
+    currencyCode?: string;
 }
 
 export const CategoryTrendChart: React.FC<CategoryTrendChartProps> = ({
     data,
-    title = 'Category Spending Trends'
+    title = 'Category Spending Trends',
+    currencyCode = 'BDT'
 }) => {
     const { theme } = useTheme();
 
@@ -66,7 +69,7 @@ export const CategoryTrendChart: React.FC<CategoryTrendChartProps> = ({
                     <View style={styles.yAxis}>
                         {[4, 3, 2, 1, 0].map((tick) => {
                             const value = (maxTotal * tick) / 4;
-                            const label = value >= 1000 ? `$${(value / 1000).toFixed(1)}k` : `$${value.toFixed(0)}`;
+                            const label = formatCompactCurrency(value, currencyCode);
                             return (
                                 <Text
                                     key={`y-${tick}`}
@@ -121,7 +124,7 @@ export const CategoryTrendChart: React.FC<CategoryTrendChartProps> = ({
                                         style={[styles.totalLabel, { color: theme.colors.text }]}
                                         numberOfLines={1}
                                     >
-                                        ${period.total >= 1000 ? (period.total / 1000).toFixed(1) + 'k' : period.total.toFixed(0)}
+                                        {formatCompactCurrency(period.total, currencyCode)}
                                     </Text>
                                 </View>
                             );

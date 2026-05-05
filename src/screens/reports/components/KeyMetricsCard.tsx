@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../../app/providers/ThemeProvider';
 import Card from '../../../components/ui/Card';
+import { formatCurrency } from '../../../utils/helpers/currencyUtils';
 
 interface KeyMetrics {
     avgDailySpending: number;
@@ -18,11 +19,13 @@ interface KeyMetrics {
 interface KeyMetricsCardProps {
     metrics: KeyMetrics;
     title?: string;
+    currencyCode?: string;
 }
 
 export const KeyMetricsCard: React.FC<KeyMetricsCardProps> = ({
     metrics,
-    title = 'Key Insights'
+    title = 'Key Insights',
+    currencyCode = 'BDT'
 }) => {
     const { theme } = useTheme();
 
@@ -76,7 +79,7 @@ export const KeyMetricsCard: React.FC<KeyMetricsCardProps> = ({
                         </Text>
                     </View>
                     <Text style={[styles.metricValue, { color: theme.colors.primary[600] || theme.colors.primary[500] }]}>
-                        ${metrics.avgDailySpending.toFixed(0)}
+                        {formatCurrency(metrics.avgDailySpending, currencyCode, { decimals: 0 })}
                     </Text>
                     <Text style={[styles.metricHint, { color: theme.colors.textSecondary }]}>
                         per day
@@ -155,7 +158,7 @@ export const KeyMetricsCard: React.FC<KeyMetricsCardProps> = ({
                             {metrics.topCategory.name}
                         </Text>
                         <Text style={[styles.topCategoryAmount, { color: theme.colors.textSecondary }]}>
-                            ${metrics.topCategory.amount.toFixed(0)} spent
+                            {formatCurrency(metrics.topCategory.amount, currencyCode, { decimals: 0 })} spent
                         </Text>
                     </View>
                 </View>
@@ -176,7 +179,7 @@ export const KeyMetricsCard: React.FC<KeyMetricsCardProps> = ({
                         Avg Transaction Size
                     </Text>
                     <Text style={[styles.statValue, { color: theme.colors.text }]}>
-                        ${metrics.avgTransactionSize.toFixed(0)}
+                        {formatCurrency(metrics.avgTransactionSize, currencyCode, { decimals: 0 })}
                     </Text>
                 </View>
             </View>

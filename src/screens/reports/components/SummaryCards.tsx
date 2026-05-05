@@ -7,6 +7,7 @@ import {
 import Icon from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../../app/providers/ThemeProvider';
 import Card from '../../../components/ui/Card';
+import { formatCompactCurrency } from '../../../utils/helpers/currencyUtils';
 
 interface SummaryData {
     totals: {
@@ -23,14 +24,14 @@ interface SummaryData {
 
 interface SummaryCardsProps {
     data: SummaryData;
+    currencyCode?: string;
 }
 
-export const SummaryCards: React.FC<SummaryCardsProps> = ({ data }) => {
+export const SummaryCards: React.FC<SummaryCardsProps> = ({ data, currencyCode = 'BDT' }) => {
     const { theme } = useTheme();
 
     const formatAmount = (amount: number) => {
-        if (amount >= 1000) return `$${(amount / 1000).toFixed(1)}k`;
-        return `$${amount.toFixed(0)}`;
+        return formatCompactCurrency(amount, currencyCode);
     };
 
     return (

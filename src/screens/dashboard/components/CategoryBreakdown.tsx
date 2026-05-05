@@ -7,6 +7,7 @@ import {
 import { useTheme } from '../../../app/providers/ThemeProvider';
 import Card from '../../../components/ui/Card';
 import { Category, TransactionType } from '../../../types/global';
+import { formatCurrency } from '../../../utils/helpers/currencyUtils';
 
 interface CategoryData {
   categoryId: string;
@@ -20,11 +21,13 @@ interface CategoryBreakdownProps {
     expense: CategoryData[];
   };
   categories: Category[];
+  currencyCode?: string;
 }
 
 const CategoryBreakdown: React.FC<CategoryBreakdownProps> = ({
   categoryData,
   categories,
+  currencyCode = 'BDT',
 }) => {
   const { theme } = useTheme();
 
@@ -71,7 +74,7 @@ const CategoryBreakdown: React.FC<CategoryBreakdownProps> = ({
                   </View>
                   <View style={styles.categoryAmount}>
                     <Text style={[styles.categoryValue, { color: theme.colors.income.main }]}>
-                      ${category.amount.toFixed(0)}
+                      {formatCurrency(category.amount, currencyCode, { decimals: 0 })}
                     </Text>
                     <Text style={[styles.categoryPercentage, { color: theme.colors.textSecondary }]}>
                       {percentage.toFixed(0)}%
@@ -103,7 +106,7 @@ const CategoryBreakdown: React.FC<CategoryBreakdownProps> = ({
                   </View>
                   <View style={styles.categoryAmount}>
                     <Text style={[styles.categoryValue, { color: theme.colors.expense.main }]}>
-                      ${category.amount.toFixed(0)}
+                      {formatCurrency(category.amount, currencyCode, { decimals: 0 })}
                     </Text>
                     <Text style={[styles.categoryPercentage, { color: theme.colors.textSecondary }]}>
                       {percentage.toFixed(0)}%

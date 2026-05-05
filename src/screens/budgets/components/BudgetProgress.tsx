@@ -8,6 +8,7 @@ import {
 import Icon from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../../app/providers/ThemeProvider';
 import Card from '../../../components/ui/Card';
+import { formatCurrency, formatSignedCurrency } from '../../../utils/helpers/currencyUtils';
 
 interface BudgetData {
     id: string;
@@ -33,9 +34,10 @@ interface BudgetProgressProps {
     budget: BudgetData;
     onDelete: (budgetId: string) => void;
     onEdit: (budget: BudgetData) => void;
+    currencyCode?: string;
 }
 
-const BudgetProgress: React.FC<BudgetProgressProps> = ({ budget, onDelete, onEdit }) => {
+const BudgetProgress: React.FC<BudgetProgressProps> = ({ budget, onDelete, onEdit, currencyCode = 'BDT' }) => {
     const { theme } = useTheme();
 
     const getProgressColor = () => {
@@ -47,10 +49,10 @@ const BudgetProgress: React.FC<BudgetProgressProps> = ({ budget, onDelete, onEdi
     const getStatusText = () => {
         if (budget.isOverspent) {
             const overspent = budget.spent - budget.amount;
-            return `$${overspent.toFixed(2)} over budget`;
+            return `${formatCurrency(overspent, currencyCode)} over budget`;
         }
         if (budget.percentage > 90) {
-            return `$${budget.remaining.toFixed(2)} left`;
+            return `${formatCurrency(budget.remaining, currencyCode)} left`;
         }
         return `${(100 - budget.percentage).toFixed(0)}% remaining`;
     };
@@ -101,7 +103,7 @@ const BudgetProgress: React.FC<BudgetProgressProps> = ({ budget, onDelete, onEdi
                         Budgeted
                     </Text>
                     <Text style={[styles.amountValue, { color: theme.colors.text }]}>
-                        ${budget.amount.toFixed(2)}
+                        {formatCurrency(budget.amount, currencyCode)}
                     </Text>
                 </View>
 
@@ -113,7 +115,7 @@ const BudgetProgress: React.FC<BudgetProgressProps> = ({ budget, onDelete, onEdi
                         styles.amountValue,
                         { color: budget.isOverspent ? theme.colors.error[500] : theme.colors.text }
                     ]}>
-                        ${budget.spent.toFixed(2)}
+                        {formatCurrency(budget.spent, currencyCode)}
                     </Text>
                 </View>
 
@@ -125,7 +127,7 @@ const BudgetProgress: React.FC<BudgetProgressProps> = ({ budget, onDelete, onEdi
                         styles.amountValue,
                         { color: budget.remaining >= 0 ? theme.colors.success[500] : theme.colors.error[500] }
                     ]}>
-                        ${budget.remaining.toFixed(2)}
+                        {formatSignedCurrency(budget.remaining, currencyCode)}
                     </Text>
                 </View>
             </View>

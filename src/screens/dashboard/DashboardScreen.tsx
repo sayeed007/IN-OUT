@@ -33,6 +33,7 @@ export const DashboardScreen: React.FC = () => {
     const navigation = useNavigation();
     const { theme } = useTheme();
     const periodStartDay = useSelector((state: RootState) => state.preferences.budgetStartDay);
+    const currencyCode = useSelector((state: RootState) => state.preferences.currencyCode);
 
     const [selectedPeriod, setSelectedPeriod] = useState(getCurrentPeriodId(periodStartDay));
     const [refreshing, setRefreshing] = useState(false);
@@ -237,6 +238,7 @@ export const DashboardScreen: React.FC = () => {
                     expense={dashboardData.kpis.expense}
                     onIncomePress={() => navigation.navigate('Transactions', { filter: { type: 'income' } })}
                     onExpensePress={() => navigation.navigate('Transactions', { filter: { type: 'expense' } })}
+                    currencyCode={currencyCode}
                 />
 
                 {/* Compact Quick Actions - 4 Actions in One Row */}
@@ -246,12 +248,12 @@ export const DashboardScreen: React.FC = () => {
                 {transactions.length > 0 ? (
                     <>
                         {/* Income vs Expense Trend */}
-                        <TrendChart trendData={dashboardData.chartData} />
+                        <TrendChart trendData={dashboardData.chartData} currencyCode={currencyCode} />
 
                         {/* Account Overview & Category Breakdown Row */}
                         <View style={styles.row}>
-                            <AccountOverview accounts={accounts} />
-                            <CategoryBreakdown categoryData={dashboardData.categoryData} categories={categories} />
+                            <AccountOverview accounts={accounts} currencyCode={currencyCode} />
+                            <CategoryBreakdown categoryData={dashboardData.categoryData} categories={categories} currencyCode={currencyCode} />
                         </View>
                     </>
 
@@ -273,6 +275,7 @@ export const DashboardScreen: React.FC = () => {
                     accounts={accounts}
                     onSeeAll={() => navigation.navigate('Transactions', {})}
                     maxItems={3}
+                    currencyCode={currencyCode}
                 />
 
                 {/* Bottom spacing */}

@@ -8,12 +8,14 @@ import {
 import { useTheme } from '../../../app/providers/ThemeProvider';
 import Card from '../../../components/ui/Card';
 import { Account } from '../../../types/global';
+import { formatCurrency, formatSignedCurrency } from '../../../utils/helpers/currencyUtils';
 
 interface AccountOverviewProps {
   accounts: Account[];
+  currencyCode?: string;
 }
 
-const AccountOverview: React.FC<AccountOverviewProps> = ({ accounts }) => {
+const AccountOverview: React.FC<AccountOverviewProps> = ({ accounts, currencyCode = 'BDT' }) => {
   const { theme } = useTheme();
 
   // Calculate total balance
@@ -26,7 +28,7 @@ const AccountOverview: React.FC<AccountOverviewProps> = ({ accounts }) => {
           Accounts
         </Text>
         <Text style={[styles.totalBalance, { color: theme.colors.primary[500] }]}>
-          ${totalBalance.toFixed(2)}
+          {formatCurrency(totalBalance, currencyCode)}
         </Text>
       </View>
 
@@ -44,7 +46,7 @@ const AccountOverview: React.FC<AccountOverviewProps> = ({ accounts }) => {
             <Text style={[styles.accountBalance, {
               color: account.openingBalance >= 0 ? theme.colors.income.main : theme.colors.expense.main
             }]}>
-              ${Math.abs(account.openingBalance).toFixed(2)}
+              {formatSignedCurrency(account.openingBalance, account.currencyCode || currencyCode)}
             </Text>
           </View>
         ))}

@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../../app/providers/ThemeProvider';
 import Card from '../../../components/ui/Card';
+import { formatCurrency } from '../../../utils/helpers/currencyUtils';
 
 interface BudgetItem {
     categoryName: string;
@@ -18,11 +19,13 @@ interface BudgetItem {
 interface BudgetProgressCardsProps {
     budgets: BudgetItem[];
     title?: string;
+    currencyCode?: string;
 }
 
 export const BudgetProgressCards: React.FC<BudgetProgressCardsProps> = ({
     budgets,
-    title = 'Budget Performance'
+    title = 'Budget Performance',
+    currencyCode = 'BDT'
 }) => {
     const { theme } = useTheme();
 
@@ -69,7 +72,7 @@ export const BudgetProgressCards: React.FC<BudgetProgressCardsProps> = ({
                                             {budget.categoryName}
                                         </Text>
                                         <Text style={[styles.budgetRange, { color: theme.colors.textSecondary }]}>
-                                            ${budget.spentAmount.toFixed(0)} of ${budget.budgetAmount.toFixed(0)}
+                                            {formatCurrency(budget.spentAmount, currencyCode, { decimals: 0 })} of {formatCurrency(budget.budgetAmount, currencyCode, { decimals: 0 })}
                                         </Text>
                                     </View>
                                 </View>
@@ -109,11 +112,11 @@ export const BudgetProgressCards: React.FC<BudgetProgressCardsProps> = ({
                             <View style={styles.remainingContainer}>
                                 {budget.isOverBudget ? (
                                     <Text style={[styles.remainingText, { color: theme.colors.error[500] }]}>
-                                        ${Math.abs(budget.remaining).toFixed(0)} over budget
+                                        {formatCurrency(Math.abs(budget.remaining), currencyCode, { decimals: 0 })} over budget
                                     </Text>
                                 ) : (
                                     <Text style={[styles.remainingText, { color: theme.colors.success[500] }]}>
-                                        ${budget.remaining.toFixed(0)} remaining
+                                        {formatCurrency(budget.remaining, currencyCode, { decimals: 0 })} remaining
                                     </Text>
                                 )}
                             </View>

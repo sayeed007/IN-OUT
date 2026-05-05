@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
+import { useSelector } from 'react-redux';
 import { useTheme } from '../../app/providers/ThemeProvider';
 import { SafeContainer } from '../../components/layout/SafeContainer';
 import { SectionHeader } from '../../components/lists/SectionHeader';
@@ -28,6 +29,7 @@ import {
   useGetCategoriesQuery,
   useGetTransactionsQuery,
 } from '../../state/api';
+import { RootState } from '../../state/store';
 import { Transaction, TransactionType } from '../../types/global';
 import { showToast } from '../../utils/helpers/toast';
 import TransactionFilters from './components/TransactionFilters';
@@ -51,6 +53,7 @@ export const TransactionListScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<{ key: string; name: string; params?: RouteParams }>();
   const { theme } = useTheme();
+  const currencyCode = useSelector((state: RootState) => state.preferences.currencyCode);
 
   // State
   const [searchQuery, setSearchQuery] = useState('');
@@ -255,6 +258,7 @@ export const TransactionListScreen: React.FC = () => {
         section.data.length !== 1 ? 's' : ''
       }`}
       amount={section.total}
+      currencyCode={currencyCode}
     />
   );
 

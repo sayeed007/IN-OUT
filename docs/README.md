@@ -3,6 +3,9 @@
 This folder contains both current handoff docs and older planning/setup notes.
 Do not assume every file here reflects the current code.
 
+Last refreshed: 2026-05-05 after the currency, onboarding, dependency audit,
+and UX consistency batch.
+
 ## Current Docs
 
 | File | Status | Purpose |

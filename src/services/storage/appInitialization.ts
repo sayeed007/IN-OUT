@@ -17,6 +17,13 @@ export const STORAGE_KEYS = {
   BACKUP_TIMESTAMP: 'lastBackupTimestamp',
 } as const;
 
+interface InitialSetupData {
+  currencyCode: string;
+  accountName: string;
+  accountType: 'cash' | 'bank' | 'wallet' | 'card' | 'other';
+  startingBalance: number;
+}
+
 class AppInitializationService {
   private static instance: AppInitializationService;
 
@@ -95,6 +102,71 @@ class AppInitializationService {
       await AsyncStorage.setItem(STORAGE_KEYS.ONBOARDING_COMPLETE, 'true');
     } catch (error) {
       console.error('Error completing onboarding:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Complete first-run setup with a fresh database built from the final onboarding choices.
+   */
+  async completeInitialSetup(setup: InitialSetupData): Promise<AppDatabase> {
+    try {
+      const timestamp = new Date().toISOString();
+      const balance = Number.isFinite(setup.startingBalance)
+        ? setup.startingBalance
+        : 0;
+      const defaultDb = createDefaultDatabase(setup.currencyCode, timestamp);
+      const existingAccount = defaultDb.accounts.find(
+        account =>
+          account.name === setup.accountName &&
+          account.type === setup.accountType
+      );
+
+      const accounts = existingAccount
+        ? defaultDb.accounts.map(account =>
+          account.id === existingAccount.id
+            ? {
+              ...account,
+              initialBalance: balance,
+              openingBalance: balance,
+              currencyCode: setup.currencyCode,
+              updatedAt: timestamp,
+            }
+            : account
+        )
+        : [
+          ...defaultDb.accounts,
+          {
+            id: `account-custom-${Date.now()}`,
+            name: setup.accountName,
+            type: setup.accountType,
+            initialBalance: balance,
+            openingBalance: balance,
+            currencyCode: setup.currencyCode,
+            isArchived: false,
+            createdAt: timestamp,
+            updatedAt: timestamp,
+          },
+        ];
+
+      const completedDb = await appDatabaseStore.replace({
+        ...defaultDb,
+        accounts,
+        updatedAt: timestamp,
+      });
+
+      await this.updateAppSettings({
+        currencyCode: setup.currencyCode,
+        onboardingComplete: true,
+        theme: 'system',
+        dateFormat: 'MM/DD/YYYY',
+        firstDayOfWeek: 0,
+      });
+      await this.completeOnboarding();
+
+      return completedDb;
+    } catch (error) {
+      console.error('Error completing initial setup:', error);
       throw error;
     }
   }

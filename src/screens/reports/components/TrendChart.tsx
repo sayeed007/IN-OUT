@@ -4,6 +4,7 @@ import { CartesianChart, Line, useChartPressState } from 'victory-native';
 import { Circle, useFont } from '@shopify/react-native-skia';
 import { useTheme } from '../../../app/providers/ThemeProvider';
 import Card from '../../../components/ui/Card';
+import { formatCompactCurrency, formatCurrency, formatSignedCurrency } from '../../../utils/helpers/currencyUtils';
 
 const { width: screenWidth } = Dimensions.get('window');
 const chartWidth = screenWidth - 64;
@@ -19,9 +20,10 @@ interface TrendData {
 interface TrendChartProps {
     data: TrendData[];
     title: string;
+    currencyCode?: string;
 }
 
-export const TrendChart: React.FC<TrendChartProps> = ({ data, title }) => {
+export const TrendChart: React.FC<TrendChartProps> = ({ data, title, currencyCode = 'BDT' }) => {
     const { theme } = useTheme();
     const { state, isActive } = useChartPressState({ x: 0, y: { income: 0, expense: 0 } });
     const font = useFont(require('../../../assets/fonts/Roboto-Regular.ttf'), 12);
@@ -97,9 +99,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({ data, title }) => {
                             lineWidth: 0.1,
                             labelColor: theme.colors.textSecondary,
                             formatYLabel: (value) => {
-                                if (value >= 1000) return `$${(value / 1000).toFixed(1)}k`;
-                                if (value <= -1000) return `-$${(Math.abs(value) / 1000).toFixed(1)}k`;
-                                return `$${value.toFixed(0)}`;
+                                return formatCompactCurrency(value, currencyCode);
                             }
                         }]}
                     >
@@ -149,13 +149,13 @@ export const TrendChart: React.FC<TrendChartProps> = ({ data, title }) => {
                             {data[Math.round(state.x.value.value)]?.date}
                         </Text>
                         <Text style={[styles.tooltipValue, { color: theme.colors.income.main }]}>
-                            Available: ${Math.round(state.y.income.value.value || 0).toLocaleString()}
+                            Available: {formatCurrency(Math.round(state.y.income.value.value || 0), currencyCode, { decimals: 0 })}
                         </Text>
                         <Text style={[styles.tooltipValue, { color: theme.colors.expense.main }]}>
-                            Spent: ${Math.round(state.y.expense.value.value || 0).toLocaleString()}
+                            Spent: {formatCurrency(Math.round(state.y.expense.value.value || 0), currencyCode, { decimals: 0 })}
                         </Text>
                         <Text style={[styles.tooltipValue, { color: theme.colors.primary[500] }]}>
-                            Remaining: ${Math.round((state.y.income.value.value || 0) - (state.y.expense.value.value || 0)).toLocaleString()}
+                            Remaining: {formatSignedCurrency(Math.round((state.y.income.value.value || 0) - (state.y.expense.value.value || 0)), currencyCode, { decimals: 0 })}
                         </Text>
                     </View>
                 )}
@@ -168,7 +168,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({ data, title }) => {
                             Income
                         </Text>
                         <Text style={[styles.summaryValue, { color: theme.colors.income.main }]}>
-                            (${totalIncome.toFixed(0)})
+                            ({formatCurrency(totalIncome, currencyCode, { decimals: 0 })})
                         </Text>
                     </View>
                     <View style={styles.legendItem}>
@@ -177,7 +177,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({ data, title }) => {
                             Spending
                         </Text>
                         <Text style={[styles.summaryValue, { color: theme.colors.expense.main }]}>
-                            (${chartData[chartData.length - 1].expense.toFixed(0)})
+                            ({formatCurrency(chartData[chartData.length - 1].expense, currencyCode, { decimals: 0 })})
                         </Text>
                     </View>
                 </View>
@@ -208,10 +208,10 @@ export const TrendChart: React.FC<TrendChartProps> = ({ data, title }) => {
                                     {item.date}
                                 </Text>
                                 <Text style={[styles.tableCell, { color: theme.colors.expense.main }]}>
-                                    ${item.expense.toFixed(0)}
+                                    {formatCurrency(item.expense, currencyCode, { decimals: 0 })}
                                 </Text>
                                 <Text style={[styles.tableCell, { color: theme.colors.primary[500] }]}>
-                                    ${remaining.toFixed(0)}
+                                    {formatSignedCurrency(remaining, currencyCode, { decimals: 0 })}
                                 </Text>
                             </View>
                         );
@@ -226,7 +226,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({ data, title }) => {
                         Available Income
                     </Text>
                     <Text style={[styles.statValue, { color: theme.colors.income.main }]}>
-                        ${totalIncome.toFixed(0)}
+                        {formatCurrency(totalIncome, currencyCode, { decimals: 0 })}
                     </Text>
                 </View>
                 <View style={styles.statItem}>
@@ -234,7 +234,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({ data, title }) => {
                         Total Spent
                     </Text>
                     <Text style={[styles.statValue, { color: theme.colors.expense.main }]}>
-                        ${chartData[chartData.length - 1].expense.toFixed(0)}
+                        {formatCurrency(chartData[chartData.length - 1].expense, currencyCode, { decimals: 0 })}
                     </Text>
                 </View>
                 <View style={styles.statItem}>
@@ -249,7 +249,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({ data, title }) => {
                                 : theme.colors.error[500]
                         }
                     ]}>
-                        ${(totalIncome - chartData[chartData.length - 1].expense).toFixed(0)}
+                        {formatSignedCurrency(totalIncome - chartData[chartData.length - 1].expense, currencyCode, { decimals: 0 })}
                     </Text>
                 </View>
             </View>
