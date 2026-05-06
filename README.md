@@ -147,6 +147,20 @@ cd ios && pod install && cd ..
 npm run ios
 ```
 
+build apk
+
+```bash
+cd android
+./gradlew assembleRelease
+```
+
+AAB / Play Store bundle release
+
+```bash
+cd android
+.\gradlew bundleRelease
+```
+
 Optional mock API:
 
 ```powershell
@@ -155,6 +169,24 @@ npm run api
 
 The app is intended to use local storage for offline behavior. Verify the actual
 base query before assuming json-server is in use.
+
+## Sample Test Data
+
+Two importable sample files are available under `sample-data/`:
+
+- `sample-data/two-month-test-backup.json` - full restore file with accounts,
+  categories, budgets, and two months of transactions.
+- `sample-data/two-month-test-transactions.csv` - transaction-only CSV for the
+  import flow after onboarding/default data has been created.
+
+The JSON backup covers April and May 2026 in BDT, while the CSV import sample
+covers March and April 2026. Each month has `100000` income and `99000` expense
+across salary, freelance income, rent, groceries, dining, transport, utilities,
+shopping, healthcare, education, personal care, and entertainment categories.
+
+Use the JSON file when you need a clean end-to-end app state. Use the CSV file
+when you specifically want to test transaction import against an existing local
+database.
 
 ## Verification Commands
 
@@ -173,6 +205,17 @@ cd android
 .\gradlew.bat :app:validateSigningDebug --console=plain --stacktrace
 .\gradlew.bat :app:assembleDebug --console=plain
 ```
+
+Android release build commands:
+
+```powershell
+cd android
+.\gradlew.bat :app:assembleRelease --console=plain --stacktrace
+.\gradlew.bat :app:bundleRelease --console=plain --stacktrace
+```
+
+Release outputs are generated under `android\app\build\outputs\apk\release\`
+and `android\app\build\outputs\bundle\release\` when signing is configured.
 
 Security/dependency check:
 
